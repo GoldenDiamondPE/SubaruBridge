@@ -154,8 +154,9 @@ import XCTest
         XCTAssertTrue(app.buttons["garage-log-odometer"].waitForExistence(timeout:10))
         XCTAssertTrue(app.staticTexts["garage-current-mileage"].label.contains("81,000"))
         app.segmentedControls["garage-sections"].buttons["More"].tap(); app.buttons["garage-export"].tap()
-        let saveFile = app.buttons["DOCPicker.actionButton"]
-        XCTAssertTrue(saveFile.waitForExistence(timeout:8)); XCTAssertEqual(saveFile.label, "Save")
+        // File-provider button identifiers are private and differ between iOS releases.
+        let saveFile = app.buttons.matching(NSPredicate(format:"label IN %@",["Save","Export"])).firstMatch
+        XCTAssertTrue(saveFile.waitForExistence(timeout:15));XCTAssertTrue(saveFile.isEnabled)
         app.buttons["Cancel"].firstMatch.tap()
     }
     func testRecorderAndJavaScriptFreeDashboard() throws {

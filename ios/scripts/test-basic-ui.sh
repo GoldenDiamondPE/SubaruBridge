@@ -6,16 +6,7 @@ swift scripts/render-icon.swift App/Assets.xcassets/AppIcon.appiconset/AppIcon.p
 ARCHS="$(uname -m)" bash scripts/build-rust-core.sh iphonesimulator
 xcrun simctl list runtimes -j > build/runtimes.json
 if [ ! -f build/unified-ui-device ]; then
-  runtime=$(python3 - <<'PY'
-import json
-from pathlib import Path
-runtimes=[r for r in json.loads(Path('build/runtimes.json').read_text())['runtimes']
-          if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-')
-          and len(r['version'].split('.')) <= 3 and 'iPhone' not in r['identifier']]
-assert runtimes, 'No installed iOS simulator runtime'
-print(max(runtimes,key=lambda r:tuple(int(x) for x in r['version'].split('.')))['identifier'])
-PY
-)
+  runtime=$(python3 scripts/select-simulator-runtime.py build/runtimes.json "$(xcrun --sdk iphonesimulator --show-sdk-version)")
   xcrun simctl create 'SubaruBridge Unified QA' com.apple.CoreSimulator.SimDeviceType.iPhone-15-Plus "$runtime" > build/unified-ui-device
 fi
 device=$(cat build/unified-ui-device)

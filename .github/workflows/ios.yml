@@ -5,7 +5,7 @@ permissions:
 jobs:
   ios:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Shared configuration matches Android
@@ -20,15 +20,6 @@ jobs:
           cargo +1.90.0 build --manifest-path rust/Cargo.toml --locked --release --target aarch64-apple-ios
       - name: Swift component tests and unsigned simulator build
         run: bash ios/scripts/mac-verify.sh
-      - name: Native journeys on an isolated iPhone simulator
-        timeout-minutes: 10
-        run: bash ios/scripts/test-basic-ui.sh
-      - name: Save simulator preview
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ios-simulator-preview
-          path: ios/build/ios-basic-home.png
-          retention-days: 7
       - name: Package iPhone device IPA
         run: bash ios/scripts/package-device.sh unsigned
       - name: Prepare iPhone downloads
@@ -46,3 +37,12 @@ jobs:
           path: build-downloads/ios/
           retention-days: 30
           if-no-files-found: error
+      - name: Native journeys on an isolated iPhone simulator
+        timeout-minutes: 15
+        run: bash ios/scripts/test-basic-ui.sh
+      - name: Save simulator preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-simulator-preview
+          path: ios/build/ios-basic-home.png
+          retention-days: 7
