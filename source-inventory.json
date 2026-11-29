@@ -1,7 +1,7 @@
 {
   ".gitattributes": "23302dd90b8bb74b44d365fafef8df20f809b61cb347023951ecf60a88a29651",
   ".github/workflows/check-source.yml": "d301b9886b66b813072ee086bd7aa9fee8bfa85b44e10ebdb1c976217c955be1",
-  ".github/workflows/ios.yml": "1cc0bdf05cd138da056af221aefe7d71eed849cf68225f08e8c415d70ffe0ef1",
+  ".github/workflows/ios.yml": "cb53b66506bd62480f3b25dddaa88e4d9d0331eb6070fbe75a73ebdafd5078b0",
   ".gitignore": "4edd1e7971fa16b6e0f0911530268a1a6c14dce7deb0efa9d507fc61d880bf9a",
   "android/build.gradle": "104f74a98e8ac768c579cb499930943f50b4babbc9f516332216ede2652a6475",
   "android/headunit-ui/dashboard.css": "ed0f98ccd4db5388831f69beae89b2a098b63449392baa235d13882b4194ee8e",
@@ -217,7 +217,7 @@
   "ios/Tests/SubaruBridgeCoreTests/CoreTests.swift": "b988228893e75033dc45bc763313dcc546d797e6a9ff4523614b9f229b4944d1",
   "ios/Tests/SubaruBridgeCoreTests/OwnershipTests.swift": "1d758c78531b457401d44f6382d6640067a15eb0090d22abcf72598439c5615c",
   "ios/Tests/SubaruBridgeCoreTests/RecorderTests.swift": "d01533a30f80fedc7b07158b12db953f9be557e8524cacdfe0137a244c0fe381",
-  "ios/UITests/BasicJourneyTests.swift": "793767f091b0640e51e865695c193555e3473ba6c62623504581666b256c1ef5",
+  "ios/UITests/BasicJourneyTests.swift": "6dc2c12d5ac57b9fe77d393b71c46c138db8c6702750f3ba13f215d3710ffe5a",
   "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
   "MAINTENANCE_DATA.md": "cabc18291f65bf163282a08bfe562102a78395de48b5a0924f59fd9db6dc3140",
   "NOTICE.md": "b3874782614e5ea1a563765446716d033af0a601ee26333b7e06e74a520bb130",
