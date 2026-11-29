@@ -27,6 +27,12 @@ address old-browser overlap, covered taps and startup cancellation. The owner
 reports initial 0.59 display rendering; physical 0.60 touch and reconnect remain
 to verify. This is an experimental app, with no claim of complete STARLINK parity.
 
+**Companion 0.61:** [download matching Android/iPhone builds and source]({{ '/artifacts.html' | relative_url }})
+and follow [iPhone → Pixel → Subaru setup]({{ '/iphone-companion-061.html' | relative_url }}).
+Encrypted route/battery sharing and optional iPhone music metadata are implemented;
+physical pairing, Taurus, background recovery and factory audio coexistence remain
+to test. The iPhone device IPA requires signing.
+
 ## Start building
 
 1. [Build the standalone Android app]({{ '/build.html' | relative_url }}).

@@ -24,6 +24,19 @@ logging are not active in this build. Future implementations require their own
 permissions, retention/storage limits and export controls. The app does not
 modify ECU settings, clear diagnostic codes or replay unknown messages to a car.
 
+The optional iPhone companion can plan an Apple Maps route and start guidance
+after explicit user action and location permission. Apple receives the information
+needed to calculate that online route. Navigation locations and route geometry
+remain in memory; they are not recorded as ownership trips or sent to the Pixel.
+Only destination/instruction text, estimated distance/time, location age and
+battery/charging state travel over the encrypted companion connection. The Pixel
+keeps these in memory, expires them after 30 seconds without fresh packets and
+excludes them from diagnostic exports. Stop sharing or guidance to stop location
+updates. Sharing preference is remembered, but the route is not restored after
+termination. The chosen Pixel-side peer address is private reconnect configuration,
+not part of exported reports. Initial pairing uses the operating systems' normal
+Bluetooth authorization. No iPhone-wide notification or call-audio relay is enabled.
+
 Private packet captures, original vendor applications, credentials, signing
 material and extracted assets are not part of the public source repository.
 

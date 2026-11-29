@@ -5,6 +5,26 @@ title: Verified results
 
 # Verified results
 
+## Android/iPhone companion 0.61 — 2026-11-28
+
+| Check | Result and scope |
+| --- | --- |
+| Shared Rust | 92 unit/integration checks pass, including strict companion frame validation and existing ownership/protocol regressions |
+| Android native | Ten component/UI suites pass on the Android 17 emulator, including shared Rust/JNI snapshots, replay/expiry and native route rendering |
+| Dashboard HTTP and old browser | 61 contracts and 26 legacy-browser cases pass; independent app handlers receive native form clicks with page JavaScript off |
+| Build quality | Android debug/test/release builds and both lint checks pass |
+| iOS shared models | 36 Swift component checks pass, including Maps URL decoding, snapshot serialization and synthetic route progress |
+| iOS native interface | Eight simulator journeys pass, including private-by-default sharing, setup explanations and existing Garage/notification/diagnostic paths |
+| iPhone packaging | An arm64 0.61.0 device IPA builds without signing; installation requires normal signing/provisioning |
+
+These are local checks. GitHub artifact availability is determined by the
+corresponding workflow run; no remote CI pass is implied by this table. The route
+preview uses synthetic data from the actual Android renderer. Neither simulator
+establishes encrypted BLE pairing, background navigation, AMS/Taurus playback,
+simultaneous factory audio, or physical head-unit touch. Direct iPhone-to-Subaru
+transport remains unverified. Follow [the companion setup/test](iphone-companion-061.md)
+and [download directions](artifacts.md).
+
 ## Android 0.60 — 2026-11-28
 
 | Check | Result and scope |

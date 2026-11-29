@@ -14,6 +14,7 @@ final class LockedPhoneSnapshot: @unchecked Sendable {
 }
 
 @MainActor final class BridgeRuntime: ObservableObject {
+    let pixel = PixelCompanion()
     @Published var issue: String?
     @Published var recordings: [DiagnosticRecording] = []
     @Published var current: DiagnosticRecording?
@@ -49,7 +50,7 @@ final class LockedPhoneSnapshot: @unchecked Sendable {
     func timeline(_ id: String) -> String { (try? recorder?.timeline(id)) ?? "This recording is unavailable." }
     func report() throws -> Data {
         guard let recorder else { throw OwnershipError.storage }
-        return try recorder.report(metadata: ["product": .string("SubaruBridge"), "build": .string("0.57-ios"), "scope": .string("App metadata and private notes only. Garage, credentials, messages and raw packets excluded."), "connection": .string(accessory.status), "preview": .string(previewURL == nil ? "stopped" : "ready"), "backgroundPolicy": .string("Recording saves when the app backgrounds; no continuous general background service is claimed")])
+        return try recorder.report(metadata: ["product": .string("SubaruBridge"), "build": .string(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"), "scope": .string("App metadata and private notes only. Garage, credentials, messages and raw packets excluded."), "connection": .string(accessory.status), "preview": .string(previewURL == nil ? "stopped" : "ready"), "backgroundPolicy": .string("Recording saves when the app backgrounds; no continuous general background service is claimed")])
     }
     func background() {
         stopRecording("background")

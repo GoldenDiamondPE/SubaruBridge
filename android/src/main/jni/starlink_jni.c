@@ -74,3 +74,10 @@ JNIEXPORT jbyteArray JNICALL METHOD(nativeRespond)(JNIEnv *env, jclass cls, jlon
 JNIEXPORT jbyteArray JNICALL METHOD(nativeTick)(JNIEnv *env, jclass cls, jlong handle, jlong now) {
     (void)cls; return result(env, sb_core_tick((uint64_t)handle, (uint64_t)now));
 }
+
+JNIEXPORT jbyteArray JNICALL Java_org_mlpi_pixelprobe_starlink_CompanionState_nativeDecode(JNIEnv *env,jclass cls,jbyteArray input) {
+    (void)cls;if(!input)return NULL;jsize len=(*env)->GetArrayLength(env,input);if(len>512)return NULL;
+    jbyte *data=(*env)->GetByteArrayElements(env,input,NULL);if(!data)return NULL;
+    CoreBuffer buffer=sb_companion_decode((const uint8_t *)data,(size_t)len);
+    (*env)->ReleaseByteArrayElements(env,input,data,JNI_ABORT);return result(env,buffer);
+}

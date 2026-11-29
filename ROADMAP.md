@@ -12,8 +12,12 @@ iOS 0.57 now includes the native unified workspace, shared Rust Garage and local
 dashboard/diagnostic adapters. Complete signed-phone checks before claiming parity
 in everyday operation. Direct iPhone-to-Subaru transport remains a separate milestone.
 
-Current work is Android bug fixing and readability. iOS and new feature work are
-parked. Track resolved bugs and physical verification in the
+Current work prioritizes Android reliability and a matching iPhone companion.
+Version 0.61 implements encrypted route/battery sharing and an optional AMS music
+client on the same connection. Physical pairing, Taurus, background recovery and
+factory audio coexistence are the next verification gate; see [the companion
+guide](docs/iphone-companion-061.md). Direct iPhone transport remains unverified.
+Track resolved bugs and physical verification in the
 [Android 0.60 backlog](docs/android-060.md). A fresh car result gates further
 head-unit compatibility claims.
 

@@ -12,9 +12,9 @@ is evidence that the independent app works on the Subaru.
 | On-device diagnostic recorder | No-root foreground recording, private notes/markers, event timelines, explicit ZIP export; 10-minute/1-MiB sessions, 12-session retention, interrupted-run recovery | Metadata only; exact Bluetooth/USB packets need privileged external capture. Android scheduling and power behavior vary |
 | Passive USB lab | USB state/accessory and interface counts, phone resource/permission samples, system settings links | Does not change USB functions or establish MirrorLink registration/certification |
 | Android music | Generic MediaSession provider selection, advertised controls, toggle-only support, session-bound forms, metadata/timing | Real music apps and audio routing; streaming-provider capabilities vary |
-| iPhone / Taurus music | Experimental Android AMS client; shared Rust decoder; separate source choice | Real iPhone pairing, service exposure, Taurus metadata/controls and car coexistence |
-| iPhone companion | Native unified Home/Garage/Dashboard/Tools, shared Rust Garage, script-free preview, local metadata recorder, phone apps and reminders | Signed-phone validation, direct car transport and a general phone-to-phone channel |
-| Maps | Android notification directions; native phone URLs | Real navigation and head-unit rendering; no embedded live maps |
+| iPhone / Taurus music | Experimental Android AMS client, optional extended track reads, shared Rust decoder, separate source choice and bounded reconnect | Real iPhone pairing, service exposure, Taurus metadata/controls and car coexistence |
+| iPhone companion | Native unified workspace and Garage; opt-in encrypted BLE route/battery service; Android system discovery, shared strict snapshot model and expiry | Physical encrypted pairing, background/lock behavior and direct car transport |
+| Maps | Android notification directions; iPhone SubaruBridge-owned Apple Maps guidance, full Maps URL destination input and text-only route relay | Real phone navigation and head-unit rendering; no embedded live maps or interception of another iPhone app's running directions |
 | Calls / messages | Android dialer/composer, confirmed notification replies; native iOS prompts/composer | No arbitrary inbox read or call-audio interception; normal factory hands-free testing |
 | Notifications | Android opt-in bounded memory feed; iOS app-owned local notifications | iPhone-wide relay requires separate authorized accessory research |
 | Ownership | Native Android and iOS Garage; private atomic storage, confirmed/approximate readings, correction trail and shared versioned Rust calculations | Physical iPhone validation; future business-schema migrations |
@@ -34,7 +34,9 @@ Android 0.60 corrects a reproduced legacy-browser layout that covered taps,
 passes native browser-to-app touch tests, and fixes immediate startup
 cancellation and backup screen recreation.
 The [bug backlog](docs/android-060.md) separates verified app fixes from pending
-physical-car checks. iOS and new feature work are currently parked.
+physical-car checks. Version 0.61 adds the experimental iPhone/Pixel companion;
+see [setup, implementation and limits](docs/iphone-companion-061.md). Hardware
+verification remains distinct from the component and simulator checks.
 
 ## Remaining platform scope
 

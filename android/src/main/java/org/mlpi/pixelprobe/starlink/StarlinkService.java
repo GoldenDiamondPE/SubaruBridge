@@ -74,7 +74,7 @@ public final class StarlinkService extends Service {
                 try{if(Build.VERSION.SDK_INT>=33)registerReceiver(bluetoothState,filter,Context.RECEIVER_EXPORTED);else registerReceiver(bluetoothState,filter);receiverRegistered=true;}
                 catch(RuntimeException unavailable){state("Stopped: Bluetooth recovery could not start; reopen the app");stopSelf(startId);return START_NOT_STICKY;}
             }
-            ConnectionRun run=new ConnectionRun();active=run;run.worker.start();
+            ConnectionRun run=new ConnectionRun();active=run;run.worker.start();if(testBackend==null)AppleMediaClient.resumeIfConfigured(this);
         }
         return START_STICKY;
     }

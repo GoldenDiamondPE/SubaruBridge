@@ -6,12 +6,14 @@ title: iPhone bridge experiments
 # iPhone to Subaru: next experiments
 
 For the current implementation and platform research, see the updated
-[iPhone → Pixel → Subaru guide](iphone-pixel-subaru.md). Android 0.59 retains the
-optional AMS client. iOS 0.59 provides native setup guidance; ANCS forwarding and
+[iPhone → Pixel → Subaru guide](iphone-pixel-subaru.md). Version 0.61 adds an
+encrypted app-owned route/battery connection alongside the optional AMS client;
+see [implementation and limits](iphone-companion-061.md). ANCS forwarding and
 audio repeating are not implemented.
 
-The native iOS companion now builds and launches in a simulator. Direct car
-transport and an authenticated iPhone-to-Pixel app link are not implemented.
+The native iOS companion now builds and launches in a simulator. Its narrow
+route/battery link uses normal Bluetooth bonding and encrypted GATT access;
+physical phone verification is outstanding. Direct car transport is unverified.
 Keep the Android RFCOMM transport, iPhone app actions and factory Bluetooth audio
 as separate components when testing.
 
@@ -35,7 +37,7 @@ actions until the phone's supplied action labels and the user's confirmation
 flow have been verified. ANCS actions are not arbitrary message composition.
 
 This is a research plan, not an implemented or verified iPhone notification relay.
-No new pairing, notification read or action is performed by the current app.
+No ANCS notification read or action is performed by the current app.
 
 ## Audio and calls
 

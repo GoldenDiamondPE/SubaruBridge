@@ -137,6 +137,25 @@ semantics. Android adds receipt identity and storage-generation checks. Complete
 backup restore stages and verifies all blobs before atomically committing the
 manifest. The shared business format remains independent of Android UI/storage
 APIs; iOS receipt/encrypted-archive adapters remain subsequent work. See [the versioned format](ownership-backup-format.md).
+## iPhone route/battery companion
+
+Version 0.61 keeps the existing Android car transport and adds a narrow BLE
+companion adapter. iOS publishes an encrypted read/notify characteristic; Android
+uses system companion discovery and normal OS bonding. A shared strict Rust
+snapshot schema validates both Swift serialization and Android JNI decoding.
+Notifications invalidate a snapshot; serialized reads and a ten-second heartbeat
+retrieve it. Sequence checks, 30-second monotonic expiry and disconnect cleanup
+prevent old route data being represented as current. No coordinates or route
+history cross this boundary. The route model is transient and does not duplicate
+the Garage database.
+
+The same Android GATT operation queue hosts optional Apple Media Service access,
+extended attribute reads and service-change rediscovery. Directions do not depend
+on music authorization. Read-only head-unit pages refresh without replaying
+actions. Native iOS MapKit and location adapters supply explicitly started
+guidance; they do not read another app's navigation. See [the wire format, privacy
+and hardware limits](iphone-companion-061.md).
+
 ## Native iOS unified adapter
 
 The iOS Swift package imports the same original Rust static library through a

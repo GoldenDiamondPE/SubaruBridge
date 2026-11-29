@@ -20,6 +20,12 @@ fits the 800x480 family display, and passes native browser-to-app touch tests.
 Physical 0.60 touch still needs verification. It also fixes quick startup
 cancellation and backup screen recreation, with clearer mileage formatting. See [the Android bug backlog](docs/android-060.md).
 
+Version 0.61 adds an experimental **iPhone → Pixel → Subaru** route/battery
+connection and extends the iPhone music client. It uses normal encrypted
+Bluetooth pairing; the iPhone supplies SubaruBridge-owned Apple Maps guidance
+and optionally exposes music metadata through Apple's Media Service. Physical
+pairing and Taurus playback remain unverified. See [setup and limits](docs/iphone-companion-061.md).
+
 ## What is here
 
 - Original paired Bluetooth Classic RFCOMM listener; no root is needed for the app.
@@ -36,8 +42,9 @@ cancellation and backup screen recreation, with clearer mileage formatting. See 
 - Native Android and iOS Garage screens for vehicle profiles, mileage, maintenance, services,
   fill-ups, expenses, manual trips, local reminders and explicit backups.
   Both platforms use the same Rust calculations, versioned records and backup format.
-- Generic Android music-player selection and an experimental paired-iPhone media
-  adapter for testing Taurus through Apple's public Media Service.
+- Generic Android music-player selection, an experimental paired-iPhone media
+  adapter for testing Taurus through Apple's public Media Service, and an opt-in
+  native iPhone route/battery companion using the same shared Rust snapshot model.
 
 This repository contains the complete standalone STARLINK-path app and its build
 sources. It contains no
@@ -57,8 +64,9 @@ review, verified severe-service notes, offline specifications and fuel/mileage
 summaries. See [ownership release details](docs/ownership-058.md).
 Android 0.59 adds background connection recovery, saved Pause, independent
 loopback-port recovery and clearer phone screens. See [the update and parked-car
-test](docs/android-059.md). Download the APK and iOS signing-required IPA from
-[GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases).
+test](docs/android-059.md). For matching 0.61 builds, use [GitHub build downloads
+and install directions](docs/artifacts.md). Older [GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases)
+are separate; check the version before installing.
 The [iPhone/Pixel guide](docs/iphone-pixel-subaru.md) separates experimental music
 controls from notification research and factory audio.
 
@@ -79,7 +87,9 @@ For iPhone music through the Pixel, follow [the phone bench test](docs/iphone-me
 before a car test. See [feature status](FEATURES.md) and [the roadmap](ROADMAP.md)
 for implemented adapters, outstanding verification and the integrated ownership plan.
 
-No internet backend or paid API is used by the included screens. Keep vehicle
+Ownership and the local dashboard need no internet backend or paid API. Optional
+iPhone route planning uses Apple's online Maps service and location permission.
+Keep vehicle
 firmware, accessory authentication and driving restrictions unchanged. Features
 requiring credentials are outside the included implementation.
 

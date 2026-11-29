@@ -15,5 +15,9 @@ final class AppleMediaCodec {
         if(!value.optBoolean("ok"))throw new IOException("Invalid AMS update");
         return value;
     }
+    static byte[] extended(int entity,int attribute,byte[] value)throws IOException{
+        if(entity<0||entity>2||attribute<0||attribute>3||value==null||value.length>512)throw new IOException("AMS attribute limit");
+        int length=Math.min(509,value.length);byte[] packet=new byte[length+3];packet[0]=(byte)entity;packet[1]=(byte)attribute;packet[2]=(byte)(value.length>509?1:0);System.arraycopy(value,0,packet,3,length);return packet;
+    }
     private static native byte[] nativeDecode(byte[] input);
 }

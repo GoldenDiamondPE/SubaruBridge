@@ -68,6 +68,13 @@ pub unsafe extern "C" fn sb_ams_decode(data: *const u8, len: usize) -> CoreBuffe
     let input = if len == 0 { &[] } else { slice::from_raw_parts(data, len) };
     CoreBuffer::new(crate::apple_media::decode_json(input))
 }
+/// Validate a single bounded companion snapshot; no device or file access.
+#[no_mangle]
+pub unsafe extern "C" fn sb_companion_decode(data:*const u8,len:usize)->CoreBuffer {
+    if len>512 || (len!=0 && data.is_null()) {return CoreBuffer::new(b"{\"ok\":false,\"error\":\"Companion length\"}".to_vec());}
+    let bytes=if len==0 {&[]}else{slice::from_raw_parts(data,len)};
+    CoreBuffer::new(crate::companion::decode_json(bytes))
+}
 /// Free exactly once, using the unchanged buffer returned by this library.
 #[no_mangle]
 pub unsafe extern "C" fn sb_core_buffer_free(buffer: CoreBuffer) {

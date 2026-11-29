@@ -15,6 +15,7 @@ final class AppleMediaState {
     synchronized void begin(){clear();active=true;target=UUID.randomUUID().toString();}
     synchronized void clear(){active=false;ready=false;target="";player="";title="";artist="";album="";playback="Unknown";playbackId=-1;duration=-1;position=-1;rate=0;truncated=0;commands.clear();}
     synchronized void ready(){ready=active;}
+    synchronized String session(){return active?target:"";}
     synchronized void supported(byte[] bytes) {
         if(!active || bytes==null || bytes.length>512)return;
         commands.clear();for(byte b:bytes)if((b&255)<=13)commands.add(b&255);

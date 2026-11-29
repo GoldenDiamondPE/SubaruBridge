@@ -1,5 +1,23 @@
 # Changes
 
+## 0.61-dev — Experimental iPhone companion
+
+- Add Android system companion discovery and a native opt-in encrypted iPhone
+  GATT route/battery service, with a shared bounded Rust JSON model and JNI/Swift
+  adapters. Clear session data on disconnect; reject replay and expire stale data.
+- Add Apple Maps destination planning, full Maps URL input, explicit guidance,
+  location-age/off-route indication and text-only head-unit route cards. Locations
+  and route history are not saved or forwarded. Planning requires internet.
+- Extend AMS with optional full attribute reads, service-change rediscovery and
+  remembered bounded reconnect. Preserve directions when switching music sources
+  or when optional music authorization fails; never replay queued playback commands.
+- Refresh read-only head-unit Music/Maps pages without resubmitting actions.
+  Add native shared-model, rendering, URL/progress and companion setup checks.
+- Retain Android 0.60 input/layout and lifecycle corrections. Physical phone
+  pairing, Taurus, factory audio coexistence and head-unit touch remain unverified;
+  no general iPhone notifications, audio repeater or direct iPhone car transport
+  is claimed. See [the companion guide](docs/iphone-companion-061.md).
+
 ## 0.60-dev — Android head-unit compatibility and lifecycle fixes
 
 - Reproduce the car photo’s sidebar overlap in old WebKit; replace unsupported

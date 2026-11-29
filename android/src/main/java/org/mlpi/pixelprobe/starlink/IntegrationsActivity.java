@@ -32,7 +32,7 @@ public final class IntegrationsActivity extends Activity {
     private void toggle(String key,String title,String detail){
         LinearLayout group=new LinearLayout(this);group.setOrientation(LinearLayout.VERTICAL);group.setPadding(dp(16),dp(13),dp(16),dp(14));group.setBackground(rounded(palette.surface,18));
         Switch value=new Switch(this);value.setText(title);value.setTextColor(palette.text);value.setTextSize(16);value.setChecked(integrations.enabled(key));value.setPadding(0,0,0,dp(8));
-        value.setOnCheckedChangeListener((v,checked)->{integrations.prefs().edit().putBoolean(key,checked).apply();if(key.equals("music") && !checked)AppleMediaClient.stopIfStarted();integrations.clearNotifications();BridgeNotificationListener.refresh();});group.addView(value);
+        value.setOnCheckedChangeListener((v,checked)->{integrations.prefs().edit().putBoolean(key,checked).apply();if(key.equals("music")||key.equals("navigation"))AppleMediaClient.settingsChanged();integrations.clearNotifications();BridgeNotificationListener.refresh();});group.addView(value);
         TextView description=new TextView(this);description.setText(detail);description.setTextSize(14);description.setTextColor(palette.muted);group.addView(description);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(12),0,0);page.addView(group,p);
     }
     private EditText field(String key,String hint,int max,int input){
@@ -45,19 +45,20 @@ public final class IntegrationsActivity extends Activity {
         scroll.setOnApplyWindowInsetsListener((v,insets)->{var bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout()|android.view.WindowInsets.Type.ime());scroll.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});scroll.requestApplyInsets();
         button("‹ SubaruBridge",this::finish);
         label("Apps & integrations",28);label("Choose what appears on your Subaru dashboard.",15);
+        button("Find iPhone companion",this::findCompanion);
         button("iPhone + Pixel setup",()->new AlertDialog.Builder(this).setTitle("Use iPhone with your Pixel")
-                .setMessage("Keep SubaruBridge ready on the Pixel for the car dashboard.\n\nMusic: pair both phones normally, choose iPhone media below, and start Taurus or another iPhone player. This experimental link carries track details and offered controls.\n\nSound and calls: keep the iPhone paired to the Subaru for factory audio and hands-free calls. Whether the car allows iPhone audio and Pixel STARLINK together still needs a parked test.\n\niPhone notifications and incoming-call alerts through the Pixel are under investigation and are not relayed in this build.")
+                .setMessage("Keep SubaruBridge ready on the Pixel. On iPhone, open SubaruBridge → Use iPhone with your Pixel and enable Share with Pixel. Return here, choose Find iPhone companion and confirm normal Bluetooth pairing on both phones.\n\nDirections: enable Navigation directions below, then plan a destination and start guidance in the iPhone app.\n\nMusic: enable Music controls, choose iPhone media and start Taurus or another iPhone player.\n\nSound and calls use the iPhone's normal Subaru pairing. Simultaneous iPhone audio and Pixel STARLINK still needs a parked test. iPhone-wide notifications and call alerts are not relayed in this build.")
                 .setPositiveButton("Done",null).show());
         access=new TextView(this);access.setTextSize(15);access.setTextColor(palette.muted);page.addView(access);
         button("Manage notification access",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         toggle("music","Music controls","Use an Android music app, or the optional iPhone Bluetooth media connection for Taurus and other iPhone players.");
         musicStatus=new TextView(this);musicStatus.setTextSize(15);musicStatus.setTextColor(palette.muted);musicStatus.setPadding(0,dp(12),0,dp(4));page.addView(musicStatus);
-        button("Choose music source",()->new AlertDialog.Builder(this).setTitle("Music source").setSingleChoiceItems(new String[]{"Android music apps","iPhone media · experimental"},integrations.prefs().getString("musicSource","android").equals("iphone")?1:0,(dialog,which)->{integrations.prefs().edit().putString("musicSource",which==1?"iphone":"android").apply();if(which==0)AppleMediaClient.stopIfStarted();dialog.dismiss();}).setNegativeButton("Cancel",null).show());
+        button("Choose music source",()->new AlertDialog.Builder(this).setTitle("Music source").setSingleChoiceItems(new String[]{"Android music apps","iPhone media · experimental"},integrations.prefs().getString("musicSource","android").equals("iphone")?1:0,(dialog,which)->{integrations.prefs().edit().putString("musicSource",which==1?"iphone":"android").apply();AppleMediaClient.settingsChanged();dialog.dismiss();}).setNegativeButton("Cancel",null).show());
         button("Choose Android music app",this::chooseAndroidPlayer);
         button("Connect paired iPhone media",this::chooseIPhone);
         button("Disconnect iPhone media",()->AppleMediaClient.get(this).disconnect());
         label("iPhone media uses Apple's standard Bluetooth service, when the iPhone exposes it. Start Taurus on your iPhone. This carries track information and supported controls; audio continues through normal Bluetooth media pairing. The Subaru's simultaneous iPhone audio and Pixel data connection still needs testing.",14);
-        toggle("navigation","Google Maps directions","Show the current direction from Google Maps. Start navigation on your phone.");
+        toggle("navigation","Navigation directions","Show shared iPhone guidance, or Google Maps notification directions from this Android phone. Maps stays text-only on the car.");
         toggle("messages","Share messages","Show recent message notifications while unlocked. Off by default; content stays out of reports.");
         toggle("notifications","Share notifications","Show up to 20 recent app notifications while unlocked. Android may withhold sensitive content; secret notifications are excluded.");
         toggle("ongoing","Include ongoing notifications","Also show persistent notifications, such as background app activity.");
@@ -84,7 +85,7 @@ public final class IntegrationsActivity extends Activity {
         List<String> packages=new ArrayList<>();List<String> labels=new ArrayList<>();packages.add("");labels.add("Follow the active Android player");
         for(MediaController player:integrations.musicPlayers())if(!packages.contains(player.getPackageName())){packages.add(player.getPackageName());labels.add(player.getPackageName());}
         int selected=Math.max(0,packages.indexOf(integrations.prefs().getString("musicPackage","")));
-        new AlertDialog.Builder(this).setTitle("Android music player").setSingleChoiceItems(labels.toArray(new String[0]),selected,(dialog,which)->{integrations.prefs().edit().putString("musicPackage",packages.get(which)).putString("musicSource","android").apply();AppleMediaClient.stopIfStarted();dialog.dismiss();}).setMessage(packages.size()==1?"Start a music app and enable notification access to list its active session.":null).setNegativeButton("Cancel",null).show();
+        new AlertDialog.Builder(this).setTitle("Android music player").setSingleChoiceItems(labels.toArray(new String[0]),selected,(dialog,which)->{integrations.prefs().edit().putString("musicPackage",packages.get(which)).putString("musicSource","android").apply();AppleMediaClient.settingsChanged();dialog.dismiss();}).setMessage(packages.size()==1?"Start a music app and enable notification access to list its active session.":null).setNegativeButton("Cancel",null).show();
     }
     private void chooseIPhone(){
         try {
@@ -96,6 +97,25 @@ public final class IntegrationsActivity extends Activity {
             String[] names=new String[devices.size()];for(int i=0;i<names.length;i++){String name=devices.get(i).getName();names[i]=name==null?"Paired device "+(i+1):name;}
             new AlertDialog.Builder(this).setTitle("Choose your paired iPhone").setItems(names,(dialog,which)->{integrations.prefs().edit().putString("musicSource","iphone").apply();AppleMediaClient.get(this).connect(devices.get(which));}).setNegativeButton("Cancel",null).show();
         }catch(SecurityException denied){Toast.makeText(this,"Allow Nearby devices on the SubaruBridge home screen first",Toast.LENGTH_LONG).show();}
+    }
+    @SuppressWarnings("deprecation") private void findCompanion(){
+        if(android.os.Build.VERSION.SDK_INT>=31&&checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)!=android.content.pm.PackageManager.PERMISSION_GRANTED){Toast.makeText(this,"Allow Nearby devices from Home first",Toast.LENGTH_LONG).show();return;}
+        android.companion.CompanionDeviceManager manager=getSystemService(android.companion.CompanionDeviceManager.class);
+        if(manager==null){Toast.makeText(this,"System companion pairing is unavailable. Use paired iPhone media below.",Toast.LENGTH_LONG).show();return;}
+        android.bluetooth.le.ScanFilter filter=new android.bluetooth.le.ScanFilter.Builder().setServiceUuid(new android.os.ParcelUuid(AppleMediaClient.COMPANION)).build();
+        android.companion.BluetoothLeDeviceFilter match=new android.companion.BluetoothLeDeviceFilter.Builder().setScanFilter(filter).build();
+        android.companion.AssociationRequest request=new android.companion.AssociationRequest.Builder().addDeviceFilter(match).setSingleDevice(false).build();
+        try{manager.associate(request,new android.companion.CompanionDeviceManager.Callback(){
+            @Override public void onDeviceFound(IntentSender chooser){if(isFinishing()||isDestroyed())return;try{startIntentSenderForResult(chooser,741,null,0,0,0);}catch(IntentSender.SendIntentException error){Toast.makeText(IntegrationsActivity.this,"Pairing could not open",Toast.LENGTH_LONG).show();}}
+            @Override public void onFailure(CharSequence error){if(!isDestroyed())Toast.makeText(IntegrationsActivity.this,"No companion found. Enable Share with Pixel in the iOS app and keep it open.",Toast.LENGTH_LONG).show();}
+        },handler);}catch(RuntimeException error){Toast.makeText(this,"Open the iOS app, enable Bluetooth and try companion pairing again.",Toast.LENGTH_LONG).show();}
+    }
+    @SuppressWarnings("deprecation") @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==741&&result==RESULT_OK&&data!=null){
+            Object chosen=data.getParcelableExtra(android.companion.CompanionDeviceManager.EXTRA_DEVICE);
+            if(chosen instanceof android.bluetooth.le.ScanResult){integrations.prefs().edit().putString("musicSource","iphone").apply();AppleMediaClient.get(this).connect(((android.bluetooth.le.ScanResult)chosen).getDevice());}
+        }
     }
     @Override public void onResume(){super.onResume();BridgeNotificationListener.refresh();if(access!=null)access.setText(integrations.hasAccess()?"Android notification access is enabled":"Android notification access is off. iPhone media has a separate Bluetooth authorization.");handler.post(refreshMusic);}
     @Override public void onPause(){handler.removeCallbacks(refreshMusic);super.onPause();}

@@ -29,3 +29,20 @@ jobs:
           name: ios-simulator-preview
           path: ios/build/ios-basic-home.png
           retention-days: 7
+      - name: Package iPhone device IPA
+        run: bash ios/scripts/package-device.sh unsigned
+      - name: Prepare iPhone downloads
+        run: |
+          mkdir -p build-downloads/ios
+          cp ios/build/artifacts/*-requires-signing.ipa build-downloads/ios/
+          cp docs/iphone-companion-061.md build-downloads/ios/START-HERE.md
+          cp docs/artifacts.md build-downloads/ios/DOWNLOAD-AND-INSTALL.md
+          cp ios/README.md build-downloads/ios/IOS-BUILD.md
+          shasum -a 256 build-downloads/ios/* > build-downloads/ios/SHA256SUMS.txt
+      - name: Save iPhone IPA and directions
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: SubaruBridge-ios-0.61-requires-signing
+          path: build-downloads/ios/
+          retention-days: 30
+          if-no-files-found: error

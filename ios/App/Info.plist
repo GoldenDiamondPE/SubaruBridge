@@ -11,7 +11,9 @@
 <key>LSRequiresIPhoneOS</key><true/>
 <key>UILaunchScreen</key><dict/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
-<key>NSBluetoothAlwaysUsageDescription</key><string>Inspect accessories exposed to SubaruBridge for a parked-car interoperability test.</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Share route and phone status with your paired Pixel over Bluetooth.</string>
+<key>NSLocationWhenInUseUsageDescription</key><string>Calculate driving directions and update your active route for the Subaru dashboard.</string>
+<key>UIBackgroundModes</key><array><string>bluetooth-peripheral</string><string>location</string></array>
 <key>NSAppleMusicUsageDescription</key><string>Choose and control music from your library in SubaruBridge.</string>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
 <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>

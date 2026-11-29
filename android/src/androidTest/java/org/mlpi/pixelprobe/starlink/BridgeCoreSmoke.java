@@ -26,6 +26,7 @@ public final class BridgeCoreSmoke extends Instrumentation {
         if(code==Activity.RESULT_OK){try{OwnershipDataChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("ownershipData","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{OwnershipRotationChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("ownershipRotation","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{MediaChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("appleMedia","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
+        if(code==Activity.RESULT_OK){try{CompanionChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("companion","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{RecorderChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("recorder","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{ConnectionChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("connection","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK && apps){try{AppIntegrationChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("apps","FAIL: "+error);code=Activity.RESULT_CANCELED;}}

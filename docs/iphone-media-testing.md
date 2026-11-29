@@ -6,20 +6,24 @@ title: iPhone media test
 # Test Taurus through the Pixel
 
 This is a phone bench test first. A successful phone test does not establish
-Subaru compatibility. Android 0.54 contains the experimental client; no Taurus
-modification, account credentials or replacement iPhone build is required.
+Subaru compatibility. Android 0.61 contains the experimental client and companion
+discovery. No Taurus modification or account credentials are used. Install the
+matching iOS companion to test encrypted discovery and route/battery sharing.
 
 ## Before the car
 
 1. Open SubaruBridge on the Pixel. Allow Nearby devices if requested, enable
    Bluetooth, and leave the car connection **Ready**. Keep both phones unlocked.
-2. Pair the iPhone and Pixel normally in the phones' Bluetooth settings. If the
+2. Open **Use iPhone with your Pixel** in the iOS companion and enable sharing.
+   On the Pixel choose **Find iPhone companion** and confirm normal Bluetooth
+   pairing on both phones. Keep the iPhone app visible during discovery. If the
    pairing cannot complete, record that result; do not change accessory identities.
 3. Open Taurus on the iPhone and start a track you are allowed to play. Check that
    the iPhone's own Now Playing controls show its title and Play/Pause state.
-4. In SubaruBridge, open **Apps & integrations**. Enable **Music controls**, choose
-   **iPhone media · experimental**, and tap **Connect paired iPhone media**.
-   Choose your iPhone. Confirm any normal Bluetooth authorization prompt.
+4. In SubaruBridge, open **Apps & integrations**. Enable **Music controls** and
+   choose **iPhone media · experimental**. The existing companion connection is
+   reconfigured. The paired-device picker can also reconnect a previously bonded
+   phone. Confirm any normal Bluetooth authorization prompt.
 5. Wait for the status. Record the exact message if it times out, cannot discover
    Apple Media Service, or returns a GATT error. These results concern the
    phone-to-phone connection, not the Subaru.
@@ -59,9 +63,13 @@ property bits. It does not export raw Bluetooth attributes or song history.
 Export the report before force-stopping the app; the media status is held in memory.
 
 A Classic Bluetooth pairing alone may be insufficient: AMS needs a working LE
-bond and access to the iPhone's GATT database. If this fails, the next isolated
-experiment is normal BLE accessory pairing and service-solicitation advertising,
-not a change to Taurus or the Subaru firmware. That pairing mode is not included
-in this first client.
+bond and access to the iPhone's GATT database. Version 0.61 adds discovery of the
+iPhone companion and normal LE bonding; service exposure still requires hardware
+verification. A missing AMS service does not prove a Taurus problem. The route
+service can remain connected independently. Service-solicitation advertising is
+not included. Do not change Taurus, accessory identities or Subaru firmware.
+
+For the separate route/battery, expiry and background checks, follow
+[the companion guide](iphone-companion-061.md).
 
 Reference: [Apple Media Service](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleMediaService_Reference/Introduction/Introduction.html).

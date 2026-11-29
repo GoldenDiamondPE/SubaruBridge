@@ -42,11 +42,12 @@ sharing also reads the currently active notifications, subject to the filters.
 
 ### Taurus and other iPhone players through the Pixel
 
-Android 0.54 adds an **experimental Apple Media Service client**. In **Apps &
-integrations**, enable Music controls, choose **iPhone media**, and select
-**Connect paired iPhone media**. The iPhone and Pixel must first be paired through
-their normal Bluetooth settings; the car connection service must be running.
-Start Taurus on the iPhone, then inspect the Music card in the Pixel preview.
+Android 0.61 extends the **experimental Apple Media Service client**. First
+enable sharing in the matching iPhone companion, resume the Pixel's car service,
+and choose **Apps & integrations → Find iPhone companion**. Confirm normal
+pairing on both phones. Enable Music controls, choose **iPhone media**, start
+Taurus on the iPhone, then inspect the Music card in the Pixel preview. The
+existing paired-device picker remains available. See [setup](iphone-companion-061.md).
 
 This reads the iPhone's reported active-player information and offers only its
 reported controls. It does not depend on a Spotify bundle identifier or Taurus
@@ -55,8 +56,10 @@ iPhone verification. The iPhone may not expose this service for a particular
 pairing; an explicit failure is shown instead of falling back to Android music.
 
 Track information stays in memory. Disconnect clears it and invalidates old
-controls. Shortened Bluetooth text is marked. No audio relay, full playlist
-browsing, album artwork transfer, or automatic reconnection is implemented here.
+controls. Optional full-attribute reads recover longer details when available;
+remaining shortened text is marked. Remembered bounded reconnect and service
+rediscovery are implemented. No audio relay, full playlist browsing or album
+artwork transfer is provided here.
 Use normal iPhone-to-car audio pairing. Simultaneous iPhone audio and Pixel
 STARLINK data on the target head unit still requires a parked-car test.
 
@@ -75,9 +78,12 @@ The Android RFCOMM transport cannot simply be used through Core Bluetooth.
 External Accessory requires a compatible, authorized accessory protocol. No
 protocol identity or accessory authorization is invented here.
 
-An authenticated iPhone-to-Pixel general companion link is still a separate implementation
-milestone. Pairing an iPhone for factory media/calls while a Pixel supplies the
-STARLINK dashboard also needs a physical head-unit test.
+Version 0.61 supplies a narrow, normally bonded encrypted companion link for
+route text and battery status. Its Apple Maps guidance is separate from another
+iPhone app's live navigation; full destination URLs may be entered manually.
+Pairing an iPhone for factory media/calls while a Pixel supplies the STARLINK
+dashboard still needs a physical head-unit test. Direct iPhone-to-car accessory
+transport remains unverified.
 
 ## Customize
 

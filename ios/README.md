@@ -1,10 +1,16 @@
-# SubaruBridge iOS 0.57.0
+# SubaruBridge iOS 0.61.0
 
 The native iPhone app now brings Home, Garage, dashboard preview and diagnostic
 tools into one app. It targets iOS 17 and later and preserves the existing bundle
 identifier, favorite settings and local check results when upgrading.
 
 ## Included
+
+- Experimental opt-in encrypted Bluetooth route/battery sharing with the Pixel,
+  Apple Maps route planning and user-started background guidance. Matching Android
+  discovery, stale-data handling and optional AMS music client are included. See
+  [setup and limits](../docs/iphone-companion-061.md). Real phone pairing, Taurus
+  and factory audio coexistence still require hardware checks.
 
 - Native vehicle profiles and switching; manual/approximate odometer readings
   and audited corrections; manufacturer-scoped or custom maintenance schedules.

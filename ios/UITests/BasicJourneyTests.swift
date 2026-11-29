@@ -13,6 +13,21 @@ import XCTest
         for _ in 0..<5 { if link.isHittable { break }; app.swipeDown() }
         link.tap()
     }
+    func testCompanionSetupStartsPrivateAndRequiresSharing() throws {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        XCTAssertTrue(app.staticTexts["unified-home"].waitForExistence(timeout:20))
+        let link=app.buttons["workspace-pixel-relay"]
+        for _ in 0..<4 {if link.isHittable{break};app.swipeUp()}
+        XCTAssertTrue(link.waitForExistence(timeout:5));link.tap()
+        XCTAssertTrue(app.switches["companion-sharing"].waitForExistence(timeout:5))
+        XCTAssertEqual(app.switches["companion-sharing"].value as? String,"0")
+        let plan=app.buttons["companion-plan-route"]
+        if !plan.isHittable{app.swipeUp()}
+        XCTAssertTrue(plan.waitForExistence(timeout:5));XCTAssertFalse(plan.isEnabled)
+        XCTAssertTrue(app.staticTexts["pixel-relay-status"].exists)
+        let capture=XCTAttachment(screenshot:app.screenshot());capture.name="iPhone companion setup";capture.lifetime = .keepAlways;add(capture)
+    }
     func testAppCardsAndUnavailableActions() throws {
         continueAfterFailure = false
         let app = XCUIApplication(); app.launch()
@@ -54,9 +69,10 @@ import XCTest
         let app=XCUIApplication();app.launch()
         let setup=app.buttons["workspace-pixel-relay"];XCTAssertTrue(setup.waitForExistence(timeout:20));reveal(setup,app:app);setup.tap()
         XCTAssertTrue(app.staticTexts["pixel-relay-status"].waitForExistence(timeout:5))
-        XCTAssertTrue(app.staticTexts["iPhone → Subaru: music and call audio"].exists)
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts["Music, including Taurus"].exists || app.staticTexts.containing(NSPredicate(format:"label CONTAINS %@","Taurus or another player")).firstMatch.exists)
+        let media=app.staticTexts["companion-media-explanation"];reveal(media,app:app)
+        XCTAssertTrue(media.label.contains("Taurus"));XCTAssertTrue(media.label.contains("Media Service"))
+        let audio=app.staticTexts["companion-audio-explanation"];reveal(audio,app:app)
+        XCTAssertTrue(audio.label.contains("normal Subaru Bluetooth pairing"));XCTAssertTrue(audio.label.contains("alongside Pixel STARLINK"))
         app.navigationBars.buttons.element(boundBy:0).tap()
         XCTAssertTrue(app.buttons["workspace-garage"].exists)
     }

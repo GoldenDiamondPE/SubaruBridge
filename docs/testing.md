@@ -5,6 +5,18 @@ title: Test and report results
 
 # Test and report results
 
+## iPhone companion 0.61
+
+The standard Rust suite includes strict snapshot schema/limit tests. Swift adds
+snapshot round-trip, full Maps URL parsing and synthetic route projection checks.
+Android's standard `BridgeCoreSmoke` includes `CompanionChecks` against the real
+Rust/JNI decoder, replay/expiry/copy isolation, disconnect cleanup, the escaped
+head-unit route card, disabled sharing and read-only auto refresh. The iOS native
+journeys check sharing starts off and the setup explains the separate audio path.
+None of these tests establishes BLE pairing, long GATT reads, real navigation,
+Taurus access or factory audio coexistence. Follow [the physical phone/car
+procedure](iphone-companion-061.md) separately. Fixtures contain synthetic routes.
+
 Use the smallest test that can answer the question. The new independent app
 must earn its own car result; previous successes through the legacy research
 runtime do not certify it.

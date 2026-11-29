@@ -47,6 +47,10 @@ final class MediaChecks {
         check(PhoneIntegrations.offers(toggle,"pause") && !PhoneIntegrations.offers(toggle,"play"),"Playing toggle control misclassified");
         toggle=new PlaybackState.Builder().setState(PlaybackState.STATE_BUFFERING,0,0).setActions(PlaybackState.ACTION_PLAY_PAUSE).build();
         check(!PhoneIntegrations.offers(toggle,"play") && !PhoneIntegrations.offers(toggle,"pause"),"Unknown state offered an unsafe toggle");
-        result.putString("appleMedia","PASS: Rust/JNI decoder, 64 lifetimes, metadata, elapsed time, capability revocation, player changes, disconnect, reconnect and toggle policy. Bluetooth/iPhone playback remains unverified.");
+        state.begin();state.ready();state.update(update(2,2,1,"A truncated title"),0);
+        state.update(AppleMediaCodec.extended(2,2,"Complete Taurus-compatible track title".getBytes(StandardCharsets.UTF_8)),1);
+        check(state.snapshot(1).title.equals("Complete Taurus-compatible track title")&&!state.snapshot(1).truncated,"Extended metadata did not replace a truncated title");
+        byte[] longValue=new byte[512];java.util.Arrays.fill(longValue,(byte)'x');byte[] bounded=AppleMediaCodec.extended(2,2,longValue);check(bounded.length==512&&bounded[2]==1,"Extended value exceeded the bounded parser");
+        result.putString("appleMedia","PASS: Rust/JNI decoder, 64 lifetimes, metadata, elapsed time, capability revocation, player changes, disconnect, reconnect, toggle policy and extended truncated metadata. Bluetooth/iPhone playback remains unverified.");
     }
 }

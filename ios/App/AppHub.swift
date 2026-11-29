@@ -16,6 +16,7 @@ struct DashboardView: View {
 }
 
 struct AppHub: View {
+    @EnvironmentObject private var runtime: BridgeRuntime
     @EnvironmentObject private var garage: GarageModel
     private enum FavoriteField: Hashable { case number, destination, reply }
     @FocusState private var favoriteFocus: FavoriteField?
@@ -90,7 +91,8 @@ struct AppHub: View {
                         catch { issue = "Enter a destination up to 160 characters." }
                     }.disabled(destination.isEmpty)
                 }
-                Text("Google Maps opens on this iPhone. Directions are not being relayed to the Subaru.").foregroundStyle(.secondary)
+                Section("Subaru dashboard"){NavigationLink("Share directions with Pixel"){PixelCompanionView(link:runtime.pixel)}}
+                Text("Google Maps opens on this iPhone. Use SubaruBridge guidance above to share route text with the Pixel.").foregroundStyle(.secondary)
             }.navigationTitle("Maps")
         case "calls":
             Form {
@@ -116,35 +118,8 @@ struct AppHub: View {
 }
 
 struct PixelRelaySetupView: View {
-    var body: some View {
-        Form {
-            Section {
-                Text("Let the Pixel run the Subaru dashboard while you keep using your iPhone.")
-                Text("Setup guide · phone and car verification required").font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("pixel-relay-status")
-            }
-            Section("Connection paths") {
-                Label("Pixel → Subaru: STARLINK dashboard", systemImage: "display")
-                Label("iPhone ↔ Pixel: supported music controls", systemImage: "music.note")
-                Label("iPhone → Subaru: music and call audio", systemImage: "speaker.wave.2")
-                Text("The head unit must allow iPhone audio and Pixel STARLINK at the same time. This combination still needs a parked-car test.").foregroundStyle(.secondary)
-            }
-            Section("Music, including Taurus") {
-                Text("1. Pair the iPhone and Pixel in Bluetooth settings.\n2. On the Pixel, open SubaruBridge → Apps & integrations and enable Music controls.\n3. Choose iPhone media, then Connect paired iPhone media.\n4. Start Taurus or another player on this iPhone and check its Lock Screen Now Playing controls.")
-                Text("The experimental Pixel connection can receive track information and send the commands the iPhone offers. It does not carry the audio. Keep the iPhone paired with the Subaru for sound.").foregroundStyle(.secondary)
-            }
-            Section("Notifications and incoming calls") {
-                Text("Notification forwarding through the Pixel is under investigation. Apple’s Bluetooth notification service may offer app alerts and incoming-call alerts after normal authorization.")
-                Text("This build does not relay those alerts. Answering and call audio continue through the Subaru’s factory hands-free connection.").foregroundStyle(.secondary)
-            }
-            Section("Test while parked") {
-                Text("First check the Pixel dashboard. Then check iPhone music information and each offered control. Finally verify actual sound and a call with someone who agrees to test. Record each result separately.")
-                Text("Keep private notification previews off by default. Your iPhone’s Bluetooth permissions and notification settings determine what it shares.").foregroundStyle(.secondary)
-            }
-            Section {
-                Link("Open the relay test directions", destination: URL(string: "https://goldendiamondpe.github.io/SubaruBridge/docs/iphone-media-testing.html")!)
-            }
-        }.navigationTitle("iPhone + Pixel").navigationBarTitleDisplayMode(.inline)
-    }
+    @EnvironmentObject private var runtime: BridgeRuntime
+    var body:some View {PixelCompanionView(link:runtime.pixel)}
 }
 
 private struct MessageComposer: UIViewControllerRepresentable {
