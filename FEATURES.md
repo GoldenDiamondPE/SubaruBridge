@@ -6,7 +6,7 @@ is evidence that the independent app works on the Subaru.
 
 | Area | Current implementation | Verification still needed |
 | --- | --- | --- |
-| STARLINK | Independent Android RFCOMM / Rust SLIP-IP-TCP-HTTP, original script-free UI, touch/result routes, private export | Independent transport on the target physical head unit, touch and reconnect |
+| STARLINK | Independent Android RFCOMM / Rust SLIP-IP-TCP-HTTP, original script-free UI, touch/result routes, private export | Owner confirms initial 0.59 dashboard rendering with input/layout faults; 0.60 old-browser layout and native app-handler tests pass; physical touch/reconnect remain required |
 | Android connection recovery | Service-owned listener/session retries, Bluetooth off/on recovery, persistent Pause, bounded renewable session power and independent loopback fallback; Android 17 emulator lifecycle checks | Actual head-unit reconnect and long-drive observation |
 | Unified Android workspace | One existing app ID for Garage, dashboard, integrations, head-unit checks, phone self-checks, original icon and developer mode | Earlier experimental MirrorLink/AirPlay/CarPlay receiver paths remain separate; iOS has native unified navigation; direct accessory transport remains separate |
 | On-device diagnostic recorder | No-root foreground recording, private notes/markers, event timelines, explicit ZIP export; 10-minute/1-MiB sessions, 12-session retention, interrupted-run recovery | Metadata only; exact Bluetooth/USB packets need privileged external capture. Android scheduling and power behavior vary |
@@ -29,6 +29,12 @@ is evidence that the independent app works on the Subaru.
 | OBD-II / black box | Optional read-only design | Additional compatible hardware and platform permission/storage tests |
 | MirrorLink / Pi / scrcpy | Earlier development copies preserved | Certification and descriptor acceptance remain unresolved; separate experiment |
 | CarPlay | Research only | Receiver hardware, licensing/authentication and verified display path |
+
+Android 0.60 corrects a reproduced legacy-browser layout that covered taps,
+passes native browser-to-app touch tests, and fixes immediate startup
+cancellation and backup screen recreation.
+The [bug backlog](docs/android-060.md) separates verified app fixes from pending
+physical-car checks. iOS and new feature work are currently parked.
 
 ## Remaining platform scope
 

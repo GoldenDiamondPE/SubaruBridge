@@ -20,7 +20,7 @@ final class OwnershipChart extends View {
         for (int i = 0; i < values.length; i++) description.append(labels[i]).append(": ").append(amount(values[i])).append(". ");
         setContentDescription(description.toString()); setFocusable(true);
     }
-    private String amount(long value) { return fuel ? value==0?"No completed cycle":String.format(java.util.Locale.getDefault(),"%.1f %s",value/10.0,metric?"L/100 km":"MPG (US)") : costs ? OwnershipNumbers.money(value, currency) : OwnershipNumbers.distance(value, metric) + (metric ? " km" : " mi"); }
+    private String amount(long value) { return fuel ? value==0?"No completed cycle":String.format(java.util.Locale.getDefault(),"%.1f %s",value/10.0,metric?"L/100 km":"MPG (US)") : costs ? OwnershipNumbers.money(value, currency) : OwnershipNumbers.displayDistance(value, metric) + (metric ? " km" : " mi"); }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas); float left = dp(4), right = getWidth() - dp(4), top = dp(34), bottom = getHeight() - dp(34);
         long maximum = 0; for (long value : values) maximum = Math.max(maximum, value);

@@ -25,6 +25,11 @@ public final class OwnershipNumbers {
     public static String distance(long mm, boolean metric) {
         return BigDecimal.valueOf(mm).divide(new BigDecimal(metric ? "1000000" : "1609344"), 1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
+    /** Readable display only; editable values keep their canonical decimal format. */
+    public static String displayDistance(long mm,boolean metric){
+        NumberFormat format=NumberFormat.getNumberInstance(Locale.getDefault());format.setMaximumFractionDigits(1);format.setMinimumFractionDigits(0);
+        return format.format(new BigDecimal(distance(mm,metric)));
+    }
     public static String money(long cents, String currency) {
         try { NumberFormat format = NumberFormat.getCurrencyInstance(Locale.getDefault()); format.setCurrency(Currency.getInstance(currency)); format.setMinimumFractionDigits(2); format.setMaximumFractionDigits(2); return format.format(BigDecimal.valueOf(cents, 2)); }
         catch (IllegalArgumentException error) { return currency + " " + BigDecimal.valueOf(cents, 2).toPlainString(); }

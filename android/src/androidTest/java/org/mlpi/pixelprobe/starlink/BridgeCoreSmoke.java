@@ -12,16 +12,19 @@ public final class BridgeCoreSmoke extends Instrumentation {
     private String reminderProbe;
     private boolean ownershipPreview;
     private boolean connectionOnly;
-    @Override public void onCreate(Bundle args){super.onCreate(args);connectionOnly=args!=null&&"true".equals(args.getString("connectionOnly"));reminderProbe=args==null?null:args.getString("reminderProbe");ownershipPreview=args!=null&&"true".equals(args.getString("ownershipPreview"));apps=args!=null && "true".equals(args.getString("apps"));start();}
+    private boolean rotationOnly;
+    @Override public void onCreate(Bundle args){super.onCreate(args);rotationOnly=args!=null&&"true".equals(args.getString("rotationOnly"));connectionOnly=args!=null&&"true".equals(args.getString("connectionOnly"));reminderProbe=args==null?null:args.getString("reminderProbe");ownershipPreview=args!=null&&"true".equals(args.getString("ownershipPreview"));apps=args!=null && "true".equals(args.getString("apps"));start();}
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     @Override public void onStart() {
         Bundle result=new Bundle();
+        if(rotationOnly){try{OwnershipRotationChecks.run(this,getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("ownershipRotation","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(reminderProbe!=null){try{ReminderLifecycleChecks.run(getTargetContext(),reminderProbe,result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("reminderLifecycle","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(ownershipPreview){try{OwnershipPreview.run(this,getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("ownershipPreview","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(connectionOnly){try{ConnectionChecks.run(this,getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("connection","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         int code=run(getTargetContext(),result);
         if(code==Activity.RESULT_OK){try{GarageChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("garage","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{OwnershipDataChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("ownershipData","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
+        if(code==Activity.RESULT_OK){try{OwnershipRotationChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("ownershipRotation","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{MediaChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("appleMedia","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{RecorderChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("recorder","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{ConnectionChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("connection","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
@@ -38,6 +41,7 @@ public final class BridgeCoreSmoke extends Instrumentation {
                 result.putString("ui","PASS: cold Activity launch and navigation");
             }catch(Throwable error){result.putString("ui","FAIL: "+error);code=Activity.RESULT_CANCELED;}
         }
+        if(code!=Activity.RESULT_OK)sendStatus(0,result);
         finish(code,result);
     }
     public static int run(android.content.Context context,Bundle result) {

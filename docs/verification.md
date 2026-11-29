@@ -5,6 +5,25 @@ title: Verified results
 
 # Verified results
 
+## Android 0.60 — 2026-11-28
+
+| Check | Result and scope |
+| --- | --- |
+| Owner's 0.59 photo | Dashboard renders; sidebar overlap, scrollbar strips and non-working touch reported |
+| Legacy layout before fix | WebKit 534.34 reproduces inline main, covered Music target and 805-pixel horizontal overflow |
+| Legacy layout after fix | 24 theme/layout/viewport cases pass, including 800x480 and 800x400; tiles are exposed |
+| Native browser input | Nine native clicks with page JavaScript disabled; Android confirms three touches, four screens, one data read and saved result |
+| Final Android checks | All nine component/UI suites, 61 HTTP contracts, debug/release builds and both lint checks pass |
+| Normal APK | Non-debuggable version 60 contains arm64-v8a/x86_64; signing certificate matches 0.59; emulator UI reaches Ready and survives rapid Pause/Resume |
+| Source boundary | Ten regressions pass; 251 reviewed source/asset entries plus the inventory; no OEM app, keys, captures or private photo |
+| Backup rotation | Real Activity recreation fails before the folder-ownership fix and passes afterward; readable archive and next transfer verified |
+| Immediate Resume/Pause | Actual Android buttons reproduce foreground-start crash before correction; lifecycle checks pass after correction |
+| Process termination | New emulator process returns Ready with a fresh persisted timestamp in 1.66 seconds; a stale file cannot satisfy the test |
+
+These are scoped observations. The old-browser test is not the factory firmware.
+Physical **0.60 touch and no-scrollbar appearance remain unverified**. No iOS
+build or firmware modification is part of this update.
+
 ## Android/iOS 0.59 bug fixes — 2026-11-28
 
 | Check | Result and scope |

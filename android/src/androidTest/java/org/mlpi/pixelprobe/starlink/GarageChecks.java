@@ -75,7 +75,14 @@ final class GarageChecks {
         store.execute(cmd("updateVehicle", "vehicle", car("car").put("archived", true))); check(GarageReminders.counts(store.view())[0] == 0, "Archived vehicle generated reminders");
         check(OwnershipNumbers.distance("1", false) == 1609344 && OwnershipNumbers.distance("1", true) == 1000000 && OwnershipNumbers.volume("1", false) == 3785 && OwnershipNumbers.cents("0.29") == 29, "Unit/money conversion wrong");
         Locale originalLocale = Locale.getDefault();
-        try { Locale.setDefault(Locale.JAPAN); check(OwnershipNumbers.money(7450, "USD").contains("74.50"), "Phone locale rounded away recorded cents"); }
+        try {
+            Locale.setDefault(Locale.JAPAN); check(OwnershipNumbers.money(7450, "USD").contains("74.50"), "Phone locale rounded away recorded cents");
+            for(Locale locale:new Locale[]{Locale.US,Locale.GERMANY,Locale.FRANCE}){
+                Locale.setDefault(locale);long mm=81000L*1609344L;
+                check(OwnershipNumbers.displayDistance(mm,false).equals(java.text.NumberFormat.getIntegerInstance(locale).format(81000)),"Odometer display lost grouping");
+                check(OwnershipNumbers.distance(mm,false).equals("81000")&&OwnershipNumbers.distance(OwnershipNumbers.distance(mm,false),false)==mm,"Localized display changed editable mileage");
+            }
+        }
         finally { Locale.setDefault(originalLocale); }
         rejected(() -> OwnershipNumbers.cents("0.001")); rejected(() -> OwnershipNumbers.distance("NaN", false)); rejected(() -> OwnershipNumbers.distance("-1", false));
         ZoneId zone = ZoneId.of("America/New_York");
@@ -113,7 +120,7 @@ final class GarageChecks {
             click(screen, instrumentation, R.id.garage_add_vehicle); type(screen, instrumentation, R.id.garage_vehicle_name, "Synthetic Garage QA"); click(screen, instrumentation, R.id.garage_save);
             await(screen, instrumentation, R.id.garage_log_odometer); click(screen, instrumentation, R.id.garage_log_odometer); type(screen, instrumentation, R.id.garage_distance, "81000"); click(screen, instrumentation, R.id.garage_save);
             await(screen, instrumentation, R.id.garage_mileage);
-            instrumentation.runOnMainSync(() -> check(((TextView)screen.findViewById(R.id.garage_mileage)).getText().toString().equals("81000 mi"), "Saved odometer did not reach native overview"));
+            instrumentation.runOnMainSync(() -> check(((TextView)screen.findViewById(R.id.garage_mileage)).getText().toString().equals(java.text.NumberFormat.getIntegerInstance().format(81000)+" mi"), "Saved odometer did not reach native overview"));
             click(screen, instrumentation, R.id.garage_maintenance); click(screen, instrumentation, R.id.garage_history); click(screen, instrumentation, R.id.garage_more);
             await(screen, instrumentation, R.id.garage_csv); check(GarageActivity.testStore.view().getJSONObject("state").getJSONArray("readings").length() == 1, "UI save did not persist");
             click(screen, instrumentation, R.id.garage_maintenance); click(screen, instrumentation, R.id.garage_add_item); type(screen, instrumentation, R.id.garage_item_title, "Synthetic registration"); type(screen, instrumentation, R.id.garage_item_months, "12"); click(screen, instrumentation, R.id.garage_save);

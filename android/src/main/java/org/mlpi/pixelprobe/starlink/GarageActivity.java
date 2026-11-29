@@ -193,7 +193,7 @@ public final class GarageActivity extends Activity {
     }
     private boolean metric() { return vehicle != null && vehicle.optString("units").equals("metric"); }
     private String unit() { return metric() ? "km" : "mi"; }
-    private String distance(long mm) { return OwnershipNumbers.distance(mm, metric()) + " " + unit(); }
+    private String distance(long mm) { return OwnershipNumbers.displayDistance(mm, metric()) + " " + unit(); }
     private String money(long cents) { return OwnershipNumbers.money(cents, vehicle.optString("currency", "USD")); }
     private String inputDistance(long mm) { return BigDecimal.valueOf(mm).divide(new BigDecimal(metric() ? "1000000" : "1609344"), 6, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(); }
     private static String when(long millis) { return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT)); }

@@ -215,13 +215,13 @@ public final class StarlinkActivity extends Activity {
         automatic.setOnCheckedChangeListener((v, checked) -> {
             preferences.edit().putBoolean("automatic", checked).apply();
             paused = !checked; StarlinkService.pausedByUser(this,paused); startRequested = false;
-            if (checked) begin(true); else stopService(new Intent(this, StarlinkService.class));
+            if (checked) begin(true); else startService(new Intent(this, StarlinkService.class).setAction("PAUSE_SAVED"));
             refreshStatus();
         });
         autoRow.addView(automatic); add(controls, autoRow);
         LinearLayout pauseArea = column(); pauseArea.setPadding(dp(16), 0, dp(16), dp(16));
         pauseButton = button("Pause connection", R.id.phone_pause, false, () -> {
-            if (activeOrStarting()) { paused = true; StarlinkService.pausedByUser(this,true); startRequested = false; manualSetup = false; stopService(new Intent(this, StarlinkService.class)); }
+            if (activeOrStarting()) { paused = true; StarlinkService.pausedByUser(this,true); startRequested = false; manualSetup = false; startService(new Intent(this, StarlinkService.class).setAction("PAUSE_SAVED")); }
             else { paused = false; startRequested = false; begin(true); }
             refreshStatus();
         }); add(pauseArea, pauseButton); add(controls, pauseArea);

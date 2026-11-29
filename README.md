@@ -14,6 +14,12 @@ capture-confirmed head-unit address rejection, with failing-before/passing-after
 regressions and Android JNI checks. The corrected APK still requires a new
 physical-car test; see [the fix and test directions](docs/android-059.md).
 
+The owner’s 0.59 photograph now confirms initial dashboard rendering, with
+layout and touch faults. Android 0.60 corrects a reproduced old-browser overlap,
+fits the 800x480 family display, and passes native browser-to-app touch tests.
+Physical 0.60 touch still needs verification. It also fixes quick startup
+cancellation and backup screen recreation, with clearer mileage formatting. See [the Android bug backlog](docs/android-060.md).
+
 ## What is here
 
 - Original paired Bluetooth Classic RFCOMM listener; no root is needed for the app.

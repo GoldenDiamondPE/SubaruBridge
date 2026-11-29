@@ -12,6 +12,11 @@ iOS 0.57 now includes the native unified workspace, shared Rust Garage and local
 dashboard/diagnostic adapters. Complete signed-phone checks before claiming parity
 in everyday operation. Direct iPhone-to-Subaru transport remains a separate milestone.
 
+Current work is Android bug fixing and readability. iOS and new feature work are
+parked. Track resolved bugs and physical verification in the
+[Android 0.60 backlog](docs/android-060.md). A fresh car result gates further
+head-unit compatibility claims.
+
 1. **Media and STARLINK reliability:** fix reproducible Android player/control
    faults; bench-test the iPhone AMS adapter with Taurus; then test independent
    Subaru display, touch, audio coexistence and reconnect. Record evidence per layer.

@@ -22,9 +22,10 @@ on the phone; no laptop arming helper is required.
 the interactive demo. Compare themes and layouts, open the dashboard apps and
 browse real Android screenshots with clearly labeled sample data.
 
-**Experimental:** the independent transport is being tested. The new app still
-needs a parked Subaru display, touch and reconnect result. This is not a released
-replacement for all original STARLINK features.
+**Android 0.60:** [layout and reliability fixes]({{ '/android-060.html' | relative_url }})
+address old-browser overlap, covered taps and startup cancellation. The owner
+reports initial 0.59 display rendering; physical 0.60 touch and reconnect remain
+to verify. This is an experimental app, with no claim of complete STARLINK parity.
 
 ## Start building
 

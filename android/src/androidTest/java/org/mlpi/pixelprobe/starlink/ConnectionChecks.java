@@ -108,7 +108,21 @@ final class ConnectionChecks {
             Thread.sleep(400);check(!StarlinkService.running(),"Reopening ignored explicit pause");
             instrumentation.runOnMainSync(()->screen[0].findViewById(org.mlpi.pixelprobe.R.id.phone_primary_action).performClick());
             until(()->StarlinkService.running()&&StarlinkService.state().startsWith("Ready:"),"Explicit resume failed");check(!StarlinkService.pausedByUser(context),"Resume did not clear pause");
-            result.putString("connection","PASS: failed open/accept, bond checks, reconnect, Bluetooth off/on in background, permission loss, cancel races, long-session power, preview collision, foreground service and persisted pause");
+            for(int cycle=0;cycle<12;cycle++){
+                int before=backend.opens.get();
+                instrumentation.runOnMainSync(()->{StarlinkService.pausedByUser(context,true);context.stopService(new Intent(context,StarlinkService.class));StarlinkService.pausedByUser(context,false);context.startForegroundService(new Intent(context,StarlinkService.class));});
+                until(()->backend.opens.get()>before&&StarlinkService.running()&&StarlinkService.state().startsWith("Ready:"),"Rapid pause/resume lost the listener");
+            }
+            instrumentation.runOnMainSync(()->screen[0].findViewById(org.mlpi.pixelprobe.R.id.phone_tools).performClick());
+            instrumentation.runOnMainSync(()->screen[0].findViewById(org.mlpi.pixelprobe.R.id.phone_pause).performClick());
+            until(()->!StarlinkService.running(),"UI pause did not stop");
+            instrumentation.runOnMainSync(()->{
+                screen[0].findViewById(org.mlpi.pixelprobe.R.id.phone_pause).performClick();
+                screen[0].findViewById(org.mlpi.pixelprobe.R.id.phone_pause).performClick();
+            });
+            Thread.sleep(700);
+            check(StarlinkService.pausedByUser(context)&&!StarlinkService.running(),"Immediate UI cancellation did not remain paused");
+            result.putString("connection","PASS: failed open/accept, bond checks, reconnect, Bluetooth off/on in background, permission loss, cancel races, long-session power, preview collision, foreground service, persisted pause, 12 fresh listener restarts and immediate UI startup cancellation");
         }finally{
             if(screen[0]!=null){Activity activity=screen[0];instrumentation.runOnMainSync(activity::finish);}
             context.stopService(new Intent(context,StarlinkService.class));until(()->!StarlinkService.running(),"Fixture service did not stop");StarlinkService.testBackend=null;

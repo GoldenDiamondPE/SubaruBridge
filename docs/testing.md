@@ -209,3 +209,35 @@ The three factory-dependent tests fail against the old bench-only stack and pass
 after correction. `FactoryLinkChecks` also sends a synthetic factory-address
 handshake and GET through the actual Android Rust/JNI/router boundary. No private
 packet bytes or proprietary source are included in the fixtures.
+
+## Android 0.60 regressions
+
+`BridgeCoreSmoke -e rotationOnly true` queues a real backup, recreates its Activity
+and checks that the old callback cannot delete the new screen's transfer folder.
+It verifies a readable archive and the next transfer using an isolated Garage.
+Connection checks add twelve fresh listener restarts and actual Resume/Pause
+button cancellation. The backup and immediate-cancellation cases fail before
+the fixes. US/German/French displays preserve canonical editable mileage.
+
+`python3 scripts/test_headunit_browser.py --browser <phantomjs-executable>
+--output <new-directory>` checks all three themes and both layouts at 800x480,
+800x400, 640x400 and 360x800. Add `--serial <selected-device> --adb <adb>` to
+check native browser clicks through a running debug APK. The loopback-only
+relay reads the debug preview token without logging it, and touches only an
+isolated diagnostic run. No call, message, media control or owner Garage change
+is performed. The browser executable is a developer dependency, not an app
+runtime dependency. It renders only this repository's local HTML.
+
+The old-engine regression used PhantomJS 1.9.8, WebKit 534.34. The private factory
+capture advertises WebKit 537.17; neither this test nor a changed user agent
+emulates the head-unit firmware. The earlier 0.59 container fails the old-engine
+layout test (inline main, 805-pixel scroll width, covered Music target); the
+corrected sources pass 24 layouts and the nine-click live diagnostic journey.
+The official historical tool download is
+https://bitbucket.org/ariya/phantomjs/downloads/phantomjs-1.9.8-windows.zip
+(SHA-256 `da36853ece7d58b6f50813d3e598d8a16bb191b467ac32e1624a239a49de9104`).
+Use the tool only for local compatibility fixtures, not general web browsing.
+
+An emulator process-termination check requires a different process ID, a Ready
+state and a newer saved status timestamp. A stale state file cannot count as
+recovery. Physical touch, reconnect and extended idle observations remain open.

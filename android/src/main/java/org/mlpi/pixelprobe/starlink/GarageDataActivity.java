@@ -24,7 +24,7 @@ public final class GarageDataActivity extends Activity {
     private static final ExecutorService WORK=Executors.newSingleThreadExecutor();
     private static final int PICK_RECEIPT=861,PICK_BACKUP=862,SAVE_FILE=863;
     private OwnershipStore store;private PhonePalette palette;private LinearLayout page;private TextView status;
-    private String kind,recordId;private boolean receipts,busy,protect,isolated,externalPending;private File transfer,exportFile,workspace;private JSONObject exportingAttachment;
+    private String kind,recordId;private boolean receipts,busy,protect,isolated,externalPending,workspaceTransferred;private File transfer,exportFile,workspace;private JSONObject exportingAttachment;
     private OwnershipBackup.Plan plan;private JSONObject review,localState;private final Map<String,Boolean> choices=new LinkedHashMap<>();
     private interface Job{void run() throws Exception;}
     @Override public void onCreate(Bundle saved){
@@ -38,8 +38,10 @@ public final class GarageDataActivity extends Activity {
         if(saved!=null){String name=saved.getString("exportName","");if(name.matches("[A-Za-z0-9._-]{1,160}"))exportFile=new File(workspace,name);externalPending=saved.getBoolean("externalPending");}
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);
         home();
+        if(saved!=null&&saved.getBoolean("workerWasBusy")&&!externalPending)
+            status.setText("The screen changed during a file operation. Review your receipts or start the transfer again. Your saved garage is preserved.");
     }
-    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("transferId",workspace.getName());out.putBoolean("externalPending",externalPending);if(exportFile!=null)out.putString("exportName",exportFile.getName());}
+    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("transferId",workspace.getName());out.putBoolean("externalPending",externalPending);out.putBoolean("workerWasBusy",busy);if(exportFile!=null)out.putString("exportName",exportFile.getName());}
     private boolean alive(){return !isFinishing()&&!isDestroyed();}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable bg(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(12));return d;}
@@ -188,6 +190,6 @@ public final class GarageDataActivity extends Activity {
     private void back(){if(busy){Toast.makeText(this,"Finishing the current file operation…",Toast.LENGTH_SHORT).show();return;}if(plan!=null)new AlertDialog.Builder(this).setTitle("Cancel restore review?").setMessage("Your saved garage will stay as it is.").setNegativeButton("Keep reviewing",null).setPositiveButton("Cancel restore",(d,w)->finish()).show();else finish();}
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){back();}
-    private void cleanup(){try{if(plan!=null){plan.close();plan=null;}if(workspace!=null)OwnershipFiles.removeTree(workspace);}catch(IOException ignored){/* Private temporary files; no owner records are removed. */}}
-    @Override protected void onDestroy(){super.onDestroy();if(!busy&&!isChangingConfigurations()&&(!externalPending||isFinishing()))cleanup();}
+    private void cleanup(){if(workspaceTransferred)return;try{if(plan!=null){plan.close();plan=null;}if(workspace!=null)OwnershipFiles.removeTree(workspace);}catch(IOException ignored){/* Private temporary files; no owner records are removed. */}}
+    @Override protected void onDestroy(){workspaceTransferred=isChangingConfigurations();super.onDestroy();if(!busy&&!workspaceTransferred&&(!externalPending||isFinishing()))cleanup();}
 }

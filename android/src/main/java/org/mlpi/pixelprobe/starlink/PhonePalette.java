@@ -44,8 +44,10 @@ final class PhonePalette {
 
     void applyWindow(android.app.Activity activity){
         activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
-        activity.getWindow().getDecorView().post(()->{
-            android.view.WindowInsetsController controller=activity.getWindow().getInsetsController();
+        android.view.View decor=activity.getWindow().getDecorView();
+        decor.post(()->{
+            if(activity.isFinishing()||activity.isDestroyed())return;
+            android.view.WindowInsetsController controller=decor.getWindowInsetsController();
             if(controller!=null)controller.setSystemBarsAppearance(id.equals("daylight")?android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS:0,
                     android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         });

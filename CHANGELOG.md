@@ -1,5 +1,23 @@
 # Changes
 
+## 0.60-dev — Android head-unit compatibility and lifecycle fixes
+
+- Reproduce the car photo’s sidebar overlap in old WebKit; replace unsupported
+  inline main layout with a block container, expose covered taps, fit 800x480
+  and shorter viewports, and remove native scrollbar chrome. Test native clicks
+  through Android handlers; physical touch verification remains required.
+- Fix a reproduced crash when Resume is immediately cancelled with Pause. Queue
+  the pause, promote pending foreground starts first, and give each listener
+  worker its own cancellation and completion ownership.
+- Preserve backup transfer folders when an old worker finishes after screen
+  recreation; explain interrupted transfers without changing saved records.
+- Ignore late window styling on finished screens. Group displayed mileage and
+  chart distances while preserving editable/exported numeric formats.
+- Add real Activity recreation, immediate UI cancellation, twelve fresh-listener
+  restart and locale regressions. Shared generated head-unit resources are kept
+  consistent; no iOS build or iOS feature work is included. See
+  [Android 0.60](docs/android-060.md) for the bug backlog and remaining car checks.
+
 ## 0.59-dev — Connection recovery and readable phone screens
 
 - Fix factory packets silently discarded because the stack hard-coded the bench
