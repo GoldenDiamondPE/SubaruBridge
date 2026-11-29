@@ -5,6 +5,32 @@ title: iPhone media test
 
 # Test Taurus through the Pixel
 
+## 0.62 recovery candidate
+
+Start with directions/battery only so optional Apple Media Service access can be
+checked separately. On Pixel enable **Navigation directions** and leave the car
+listener Ready. On iPhone enable **Share with Pixel**, then use **Find iPhone
+companion** on Pixel and confirm ordinary OS pairing. The iPhone's **Snapshots
+read** counter should increase and Pixel should show **iPhone companion data
+received**. A route is not required for the first battery/status exchange. Keep
+the iPhone app visible for initial discovery. A successful subscription alone is
+not proof of a decoded snapshot.
+
+Then enable Music controls and select iPhone media on Pixel. If music authorization
+fails, directions should continue. The 0.62 report records public service presence,
+companion readiness, the last operation, and the last failed operation/GATT result;
+no track text, route text or peer address is added. A failure at
+`service-changed-subscribe` is optional and should no longer disconnect the link.
+After five disconnect retries, explicitly reconnect from Apps & integrations.
+**Connect paired iPhone data** can reconnect directions while Android music stays
+selected. Discovery does not change your music source.
+
+When testing later, record the iPhone snapshot count, Pixel's exact status, whether
+Maps shows the planned route, and whether enabling music interrupts directions.
+Export the Pixel's private report after a failure before restarting the app.
+
+## Existing media bench procedure
+
 This is a phone bench test first. A successful phone test does not establish
 Subaru compatibility. Android 0.61 contains the experimental client and companion
 discovery. No Taurus modification or account credentials are used. Install the
@@ -23,7 +49,7 @@ matching iOS companion to test encrypted discovery and route/battery sharing.
 4. In SubaruBridge, open **Apps & integrations**. Enable **Music controls** and
    choose **iPhone media · experimental**. The existing companion connection is
    reconfigured. The paired-device picker can also reconnect a previously bonded
-   phone. Confirm any normal Bluetooth authorization prompt.
+   phone (**Connect paired iPhone data** in 0.62). Confirm any normal Bluetooth authorization prompt.
 5. Wait for the status. Record the exact message if it times out, cannot discover
    Apple Media Service, or returns a GATT error. These results concern the
    phone-to-phone connection, not the Subaru.

@@ -131,7 +131,11 @@ public final class CarUi {
         values.put("clock",new SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date()));
         values.put("battery",capacity<0 || capacity>100 ? "Unavailable" : capacity+"%");
         for (String field : new String[] {"eyebrow", "homeTitle", "homeSubtitle"}) values.put(field, HtmlView.escape(p(field)));
-        return frame("Home", template("home", values), "home", run);
+        // The car browser runs this script-free page as a long-lived document. Refresh
+        // its read-only snapshot so the displayed phone clock cannot look frozen.
+        String page = frame("Home", template("home", values), "home", run);
+        return page.replace("</head>", "<meta http-equiv=\"refresh\" content=\"60;url="
+                + HtmlView.escape(url("dashboard", run)) + "\"></head>");
     }
     public String app(String title,String subtitle,String content,String id) throws IOException {
         Map<String,String> values=urls(null);values.put("title",HtmlView.escape(title));values.put("subtitle",HtmlView.escape(subtitle));

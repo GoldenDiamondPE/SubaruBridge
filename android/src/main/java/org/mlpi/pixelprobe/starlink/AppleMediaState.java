@@ -41,6 +41,7 @@ final class AppleMediaState {
         if(entity==0 && attribute==0) {
             if(!player.isEmpty() && !player.equals(text)) {
                 target=UUID.randomUUID().toString();title="";artist="";album="";duration=-1;position=-1;rate=0;playback="Unknown";playbackId=-1;
+                truncated=cut?bit:0;
             }
             player=text;
         } else if(entity==0 && attribute==1) {

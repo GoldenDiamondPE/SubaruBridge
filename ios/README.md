@@ -1,4 +1,4 @@
-# SubaruBridge iOS 0.61.0
+# SubaruBridge iOS 0.62.0 candidate
 
 The native iPhone app now brings Home, Garage, dashboard preview and diagnostic
 tools into one app. It targets iOS 17 and later and preserves the existing bundle

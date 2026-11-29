@@ -57,18 +57,21 @@ jobs:
       - name: Build from source
         run: gradle -p android --no-daemon --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3g' assembleDebug assembleDebugAndroidTest assembleRelease lintDebug lintRelease
       - name: Prepare Android downloads
+        id: android_downloads
         run: |
           mkdir -p build-downloads/android
-          cp android/build/outputs/apk/release/SubaruBridge-release.apk build-downloads/android/SubaruBridge-0.61-android-ci.apk
-          cp android/build/outputs/apk/debug/SubaruBridge-debug.apk build-downloads/android/SubaruBridge-0.61-android-debug-ci.apk
-          cp android/build/outputs/apk/androidTest/debug/SubaruBridge-debug-androidTest.apk build-downloads/android/SubaruBridge-0.61-android-tests.apk
+          version=$(python3 -c "import json; print(json.load(open('android/build/outputs/apk/release/output-metadata.json'))['elements'][0]['versionName'].removesuffix('-dev'))")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cp android/build/outputs/apk/release/SubaruBridge-release.apk "build-downloads/android/SubaruBridge-$version-android-ci.apk"
+          cp android/build/outputs/apk/debug/SubaruBridge-debug.apk "build-downloads/android/SubaruBridge-$version-android-debug-ci.apk"
+          cp android/build/outputs/apk/androidTest/debug/SubaruBridge-debug-androidTest.apk "build-downloads/android/SubaruBridge-$version-android-tests.apk"
           cp docs/iphone-companion-061.md build-downloads/android/START-HERE.md
           cp docs/artifacts.md build-downloads/android/DOWNLOAD-AND-INSTALL.md
           sha256sum build-downloads/android/* > build-downloads/android/SHA256SUMS.txt
       - name: Save Android APKs and directions
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: SubaruBridge-android-0.61
+          name: SubaruBridge-android-${{ steps.android_downloads.outputs.version }}
           path: build-downloads/android/
           retention-days: 30
           if-no-files-found: error

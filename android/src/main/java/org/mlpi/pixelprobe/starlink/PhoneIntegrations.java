@@ -191,6 +191,7 @@ public final class PhoneIntegrations {
             case "compose":result=new Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",action.value,null)).putExtra("sms_body",prefs().getString("reply","I'm on my way."));break;
             case "spotify":result=new Intent(Intent.ACTION_VIEW,Uri.parse("https://open.spotify.com/"));break;
             case "reply":
+                messages(); // Revalidate retention at confirmation, not only when queued.
                 Notice current=messages.get(action.messageKey);
                 if(!enabled("messages") || !hasAccess() || current==null || !current.id.equals(action.messageId) || action.reply==null)throw new LocalHttp.Error(409,"Message access or reply expired");
                 Intent fill=new Intent();Bundle answers=new Bundle();

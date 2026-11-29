@@ -13,6 +13,7 @@ final class BridgeTests: XCTestCase {
         let server = try router()
         let home = get("/subarubridge-diag/dashboard", server)
         XCTAssertEqual(home.status, 200); XCTAssertTrue(String(decoding: home.body, as: UTF8.self).contains("Music"))
+        XCTAssertTrue(String(decoding: home.body, as: UTF8.self).contains("http-equiv=\"refresh\" content=\"60;url=/subarubridge-diag/dashboard\""))
         XCTAssertEqual(post("/subarubridge-diag/settings", "theme=daylight&layout=list", server).status, 200)
         XCTAssertEqual(server.theme, "daylight"); XCTAssertEqual(server.layout, "list")
         XCTAssertEqual(post("/subarubridge-diag/settings", "theme=evil&layout=list", server).status, 400)

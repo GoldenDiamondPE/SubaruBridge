@@ -60,7 +60,9 @@ struct HeadUnitRenderer {
         values.merge(["eyebrow": "SUBARUBRIDGE · IPHONE", "homeTitle": Self.escape(configuration.homeTitle),
                       "homeSubtitle": "Connection checks and original screens. Media and phone actions remain on the iPhone in this build.",
                       "arrowIcon": try icon("arrow"), "clock": Self.escape(phone.clock), "battery": phone.batteryPercent.map { String($0) + "%" } ?? "Unavailable"]) { _, new in new }
+        // Keep the long-lived, script-free car page current without ever replaying an action.
         return try frame("Home", body: template("home", values), selected: "home")
+            .replacingOccurrences(of: "</head>", with: "<meta http-equiv=\"refresh\" content=\"60;url=\(Self.prefix)dashboard\"></head>")
     }
     func basic(run: String, screen: Int, session: DiagnosticSession, phone: StarlinkPhoneSnapshot, form: String) throws -> String {
         var values = urls(run: run)

@@ -1,5 +1,25 @@
 # Changes
 
+## 0.62-dev — iPhone relay recovery candidate
+
+- Preserve companion/music sessions when an optional Service Changed subscription
+  is rejected. Retain the exact failed operation and GATT result in private reports;
+  the older report's GATT 6 alone cannot establish which subscription failed.
+- Enforce five automatic reconnect retries per requested session. Explicit connect
+  starts a new retry budget; queued playback commands are never replayed.
+- Show iPhone connection status independently of the selected music source. Allow
+  a paired iPhone directions connection without enabling music or changing sources.
+- Show successful snapshot-read counts in the iOS companion. Refresh the read-only
+  Home clock/battery each minute on both platform renderers.
+- Keep Connect/Disconnect work in main-handler order so a queued connect cannot
+  reopen a canceled session. Advance received location age using monotonic time.
+- Clear the old player's truncation flags when changing players and recheck
+  notification retention before confirming a queued message reply. All four
+  regressions reproduce their failures before correction.
+- Derive CI download names from built versions and correct stale iOS build labels.
+- Physical iPhone pairing, media authorization and Subaru audio coexistence remain
+  required. This candidate does not add direct iPhone-to-Subaru transport.
+
 ## 0.61-dev — Experimental iPhone companion
 
 - Add Android system companion discovery and a native opt-in encrypted iPhone

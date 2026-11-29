@@ -5,6 +5,37 @@ title: Verified results
 
 # Verified results
 
+## iPhone relay recovery candidate 0.62 — 2026-11-29
+
+Android debug/test/release builds, both lint checks, all nine standard emulator
+instrumentation suites and 61 live HTTP contracts pass. The focused media and
+companion checks also pass synthetic rejection of optional Service Changed
+subscription (GATT 6), preservation of directions after optional music denial,
+clearing after required companion denial, operation diagnostics and retry bounds.
+The Android setup screen was visually inspected in the emulator.
+
+Further review reproduced four additional failures before correction: a queued
+connect ran after Disconnect; a received location's age stayed frozen; old-player
+truncation flags survived switching players; and a queued reply could be confirmed
+after its message expired. The corresponding native regressions pass after the
+fixes. The full emulator run with Android integration fixtures includes ten
+suites, synthetic MediaSession callbacks and confirmed RemoteInput delivery to a
+test receiver; it never sends a real message. CI artifact names now follow the
+built Android/iOS versions, and iOS diagnostics identify the current build.
+
+On the Mac, 36 Swift component tests, the arm64 device Release build and two
+iPhone 15 Plus simulator companion-setup journeys pass. The device IPA requires
+the installer's signing/provisioning. Shared-resource checks, 14 Python tests
+and the original-source audit pass.
+
+These checks do not identify the operation that failed in the older physical
+GATT 6 report, or establish a successful new iPhone/Pixel bond. Physical pairing,
+music authorization, background behavior and factory audio coexistence remain
+required. The existing Pixel installation rejected an update because its signing
+certificate differs from the retained local build key; no uninstall or data clear
+was performed. Preserve and verify a complete Garage backup before migration.
+See the [phone test order](iphone-media-testing.md#062-recovery-candidate).
+
 ## Android/iPhone companion 0.61 — 2026-11-28
 
 | Check | Result and scope |

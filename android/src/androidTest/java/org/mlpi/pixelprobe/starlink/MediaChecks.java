@@ -31,8 +31,11 @@ final class MediaChecks {
         state.update(update(2,2,1,"Short"),4000);check(state.snapshot(4000).truncated,"Truncated iPhone metadata hidden");
         state.update(update(2,2,0,"Full title"),4000);check(!state.snapshot(4000).truncated,"Full update retained truncation flag");
         state.update(update(0,1,0,"0,0,20"),5000);check(state.snapshot(9000).positionMs==20000,"Paused position kept advancing");
+        state.update(update(2,2,1,"Previous player's shortened title"),9000);
         state.update(update(0,0,0,"Another player"),10000);check(!state.permits("pause",snapshot.target),"Old form targeted a new iPhone player");
         check(state.snapshot(10000).title.isEmpty(),"Old player's track survived a player change");
+        check(!state.snapshot(10000).truncated,"Previous player's truncation flag survived a player change");
+        state.update(update(0,0,1,"Shortened current player"),11000);check(state.snapshot(11000).truncated,"Current player's shortened name lost its flag");
         state.clear();check(state.snapshot(10000)==null && !state.permits("pause",snapshot.target),"Disconnect retained private iPhone content");
         state.begin();state.ready();check(!state.permits("pause",snapshot.target),"Reconnect accepted a previous session's target");
         state.supported(new byte[]{2});check(state.snapshot(0).commands.isEmpty(),"Unknown iPhone state offered a toggle");

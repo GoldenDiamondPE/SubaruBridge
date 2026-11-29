@@ -13,10 +13,12 @@ public final class BridgeCoreSmoke extends Instrumentation {
     private boolean ownershipPreview;
     private boolean connectionOnly;
     private boolean rotationOnly;
-    @Override public void onCreate(Bundle args){super.onCreate(args);rotationOnly=args!=null&&"true".equals(args.getString("rotationOnly"));connectionOnly=args!=null&&"true".equals(args.getString("connectionOnly"));reminderProbe=args==null?null:args.getString("reminderProbe");ownershipPreview=args!=null&&"true".equals(args.getString("ownershipPreview"));apps=args!=null && "true".equals(args.getString("apps"));start();}
+    private boolean companionOnly;
+    @Override public void onCreate(Bundle args){super.onCreate(args);companionOnly=args!=null&&"true".equals(args.getString("companionOnly"));rotationOnly=args!=null&&"true".equals(args.getString("rotationOnly"));connectionOnly=args!=null&&"true".equals(args.getString("connectionOnly"));reminderProbe=args==null?null:args.getString("reminderProbe");ownershipPreview=args!=null&&"true".equals(args.getString("ownershipPreview"));apps=args!=null && "true".equals(args.getString("apps"));start();}
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     @Override public void onStart() {
         Bundle result=new Bundle();
+        if(companionOnly){try{CompanionChecks.run(getTargetContext(),result);MediaChecks.run(getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("companion","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(rotationOnly){try{OwnershipRotationChecks.run(this,getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("ownershipRotation","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(reminderProbe!=null){try{ReminderLifecycleChecks.run(getTargetContext(),reminderProbe,result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("reminderLifecycle","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(ownershipPreview){try{OwnershipPreview.run(this,getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("ownershipPreview","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}

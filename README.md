@@ -26,6 +26,12 @@ Bluetooth pairing; the iPhone supplies SubaruBridge-owned Apple Maps guidance
 and optionally exposes music metadata through Apple's Media Service. Physical
 pairing and Taurus playback remain unverified. See [setup and limits](docs/iphone-companion-061.md).
 
+The 0.62 candidate adds relay failure isolation, bounded reconnect, ordered
+disconnect handling, accurate location age and clearer pairing diagnostics.
+It also corrects stale player flags and message-reply expiry. See
+[candidate verification](docs/verification.md) and the
+[phone bench procedure](docs/iphone-media-testing.md#062-recovery-candidate).
+
 ## What is here
 
 - Original paired Bluetooth Classic RFCOMM listener; no root is needed for the app.
@@ -64,7 +70,7 @@ review, verified severe-service notes, offline specifications and fuel/mileage
 summaries. See [ownership release details](docs/ownership-058.md).
 Android 0.59 adds background connection recovery, saved Pause, independent
 loopback-port recovery and clearer phone screens. See [the update and parked-car
-test](docs/android-059.md). For matching 0.61 builds, use [GitHub build downloads
+test](docs/android-059.md). For matching 0.62 candidate builds, use [GitHub build downloads
 and install directions](docs/artifacts.md). Older [GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases)
 are separate; check the version before installing.
 The [iPhone/Pixel guide](docs/iphone-pixel-subaru.md) separates experimental music

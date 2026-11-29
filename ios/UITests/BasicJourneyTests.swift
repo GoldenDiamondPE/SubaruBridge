@@ -31,6 +31,7 @@ import XCTest
         XCTAssertTrue(link.waitForExistence(timeout:5));link.tap()
         XCTAssertTrue(app.switches["companion-sharing"].waitForExistence(timeout:5))
         XCTAssertEqual(app.switches["companion-sharing"].value as? String,"0")
+        XCTAssertEqual(app.staticTexts["pixel-relay-reads"].label,"Snapshots read: 0")
         let plan=app.buttons["companion-plan-route"]
         if !plan.isHittable{app.swipeUp()}
         XCTAssertTrue(plan.waitForExistence(timeout:5));XCTAssertFalse(plan.isEnabled)

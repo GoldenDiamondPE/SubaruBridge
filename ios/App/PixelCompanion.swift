@@ -9,6 +9,7 @@ import SubaruBridgeCore
     static let snapshotID=CBUUID(string:"a3d5c1a1-24df-4a38-8c29-893c62137ef0")
     @Published private(set) var enabled=false
     @Published private(set) var status="Sharing is off"
+    @Published private(set) var reads=0
     let navigator=CompanionNavigator()
     private var peripheral: CBPeripheralManager?
     private var characteristic: CBMutableCharacteristic?
@@ -17,11 +18,11 @@ import SubaruBridgeCore
     private var sequence: UInt32=0
     private var pending=false
     override init(){super.init();navigator.changed = { [weak self] in self?.publish() };if UserDefaults.standard.bool(forKey:"pixelSharingEnabled"){start()}}
-    func start(){guard !enabled else{return};UserDefaults.standard.set(true,forKey:"pixelSharingEnabled");enabled=true;status="Preparing Bluetooth sharing";peripheral=CBPeripheralManager(delegate:self,queue:nil)}
+    func start(){guard !enabled else{return};UserDefaults.standard.set(true,forKey:"pixelSharingEnabled");enabled=true;reads=0;status="Preparing Bluetooth sharing";peripheral=CBPeripheralManager(delegate:self,queue:nil)}
     func stop(){UserDefaults.standard.set(false,forKey:"pixelSharingEnabled");enabled=false;navigator.stop();peripheral?.stopAdvertising();peripheral?.removeAllServices();peripheral=nil;characteristic=nil;central=nil;readValue=Data();pending=false;status="Sharing is off"}
     func peripheralManagerDidUpdateState(_ manager: CBPeripheralManager){
         guard manager===peripheral,enabled else{return}
-        guard manager.state == .poweredOn else {central=nil;characteristic=nil;status=manager.state == .unauthorized ? "Allow SubaruBridge Bluetooth access in iPhone Settings" : manager.state == .unsupported ? "Bluetooth sharing is unavailable on this device or simulator" : "Turn on Bluetooth to share with the Pixel";return}
+        guard manager.state == .poweredOn else {central=nil;characteristic=nil;readValue=Data();pending=false;status=manager.state == .unauthorized ? "Allow SubaruBridge Bluetooth access in iPhone Settings" : manager.state == .unsupported ? "Bluetooth sharing is unavailable on this device or simulator" : "Turn on Bluetooth to share with the Pixel";return}
         manager.removeAllServices()
         let value=CBMutableCharacteristic(type:Self.snapshotID,properties:[.read,.notify,.notifyEncryptionRequired],value:nil,permissions:[.readEncryptionRequired])
         characteristic=value;let service=CBMutableService(type:Self.serviceID,primary:true);service.characteristics=[value];manager.add(service)
@@ -42,7 +43,7 @@ import SubaruBridgeCore
     func peripheralManager(_ manager:CBPeripheralManager,didReceiveRead request:CBATTRequest){
         guard manager===peripheral,enabled,request.characteristic.uuid==Self.snapshotID,central?.identifier==request.central.identifier else{manager.respond(to:request,withResult:.insufficientAuthorization);return}
         do{
-            if request.offset==0 {readValue=try packet()}
+            if request.offset==0 {readValue=try packet();reads+=1;status="Companion data read by paired accessory"}
             guard request.offset<=readValue.count else{manager.respond(to:request,withResult:.invalidOffset);return}
             request.value=readValue.subdata(in:request.offset..<readValue.count);manager.respond(to:request,withResult:.success)
         }catch{manager.respond(to:request,withResult:.unlikelyError)}
@@ -134,6 +135,7 @@ struct PixelCompanionView: View {
             Section("Bluetooth sharing"){
                 Toggle("Share with Pixel",isOn:Binding(get:{link.enabled},set:{if $0{link.start()}else{link.stop()}})).accessibilityIdentifier("companion-sharing")
                 Text(link.status).accessibilityIdentifier("pixel-relay-status")
+                Text("Snapshots read: \(link.reads)").accessibilityIdentifier("pixel-relay-reads")
                 Text("Enable this, then choose Find iPhone companion in the Pixel app. Confirm normal Bluetooth pairing on both phones. Navigation and phone status use an encrypted Bluetooth connection.").font(.callout).foregroundStyle(.secondary)
             }
             CompanionRouteView(navigation:link.navigator,enabled:link.enabled,destination:$destination)

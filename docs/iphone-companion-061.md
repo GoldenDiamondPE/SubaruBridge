@@ -1,6 +1,6 @@
 ---
 layout: default
-title: iPhone companion 0.61
+title: iPhone companion setup
 ---
 
 # iPhone directions and music through the Pixel
@@ -9,6 +9,11 @@ Version 0.61 adds an experimental, local Bluetooth connection between the native
 iPhone companion and the Android STARLINK app. The Pixel remains the car's data
 connection. Neither phone needs a computer during normal operation. Physical
 phone pairing, Taurus playback and simultaneous car audio still require testing.
+
+The current 0.62 candidate includes this connection plus recovery, disconnect
+ordering, location-age and diagnostic fixes. Start with the
+[directions/battery bench](iphone-media-testing.md#062-recovery-candidate) before
+enabling optional iPhone music. Physical pairing remains unverified.
 
 ## Included
 
@@ -37,7 +42,7 @@ phone pairing, Taurus playback and simultaneous car audio still require testing.
 
 ## Phone setup
 
-1. Install matching 0.61 builds. The iOS device IPA requires normal signing for
+1. Install matching 0.62 candidate builds. The iOS device IPA requires normal signing for
    your phone; it is not a universal, directly installable IPA.
 2. On the Pixel, allow Nearby devices, resume the car service on Home and enable
    **Navigation directions** in **Apps & integrations**. Keep the Pixel unlocked

@@ -114,11 +114,14 @@ final class AppIntegrationChecks {
                 check(replies.get()==1,"Reply duplicated after confirmation replay");
                 phone.posted(replyRecord);phone.queue("reply",phone.messages().get(0).id);id=phone.pending().id;phone.posted(replyRecord);
                 try{phone.confirm(id);throw new AssertionError("Stale reply action accepted");}catch(LocalHttp.Error expected){check(expected.status==409,"Wrong stale reply error");}phone.cancel(id);
+                phone.posted(replyRecord);notice=phone.messages().get(0);phone.queue("reply",notice.id);id=phone.pending().id;
+                java.lang.reflect.Field received=PhoneIntegrations.Notice.class.getDeclaredField("received");received.setAccessible(true);received.setLong(notice,SystemClock.elapsedRealtime()-30*60*1000-1);
+                try{phone.confirm(id);throw new AssertionError("Expired message reply was delivered");}catch(LocalHttp.Error expected){check(expected.status==409,"Wrong expired message reply error");}phone.cancel(id);
             } finally {delivery.cancel();context.unregisterReceiver(receiver);}
             java.io.ByteArrayOutputStream report=new java.io.ByteArrayOutputStream();router.exportReport(report);
             java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(report.toByteArray()));
             java.util.zip.ZipEntry entry;while((entry=zip.getNextEntry())!=null){java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();byte[] block=new byte[4096];int count;while((count=zip.read(block))!=-1)bytes.write(block,0,count);String text=bytes.toString("UTF-8");check(!text.contains("Private fixture body") && !text.contains("Fixture sender") && !text.contains("+12025550100") && !text.contains("Private general body") && !text.contains("Synthetic reply only") && !text.contains("Main & Second") && !text.contains("Fixture <track>"),"Personal app content leaked into diagnostic report");}
-            result.putString("apps","PASS: real Android media callback; one confirmed RemoteInput reply and stale/replay rejection; Maps encoding; dialer/SMS intents; bounded notification feed; report privacy");
+            result.putString("apps","PASS: real Android media callback; one confirmed RemoteInput reply and expired/stale/replay rejection; Maps encoding; dialer/SMS intents; bounded notification feed; report privacy");
         } finally {
             session.release();PhoneIntegrations.Pending pending=phone.pending();if(pending!=null)phone.cancel(pending.id);phone.clearNotifications();
             SharedPreferences.Editor restore=phone.prefs().edit().clear();for(Map.Entry<String,?> entry:original.entrySet())if(entry.getValue() instanceof Boolean)restore.putBoolean(entry.getKey(),(Boolean)entry.getValue());else if(entry.getValue() instanceof String)restore.putString(entry.getKey(),(String)entry.getValue());restore.commit();

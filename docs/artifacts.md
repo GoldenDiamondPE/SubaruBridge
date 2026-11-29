@@ -5,7 +5,7 @@ title: Download builds and setup directions
 
 # Download the latest companion builds
 
-The current 0.61 development branch is `feature/iphone-companion-061`.
+The current 0.62 development candidate is on `feature/iphone-companion-061`.
 GitHub Actions builds Android, iOS and the matching source/directions from each
 commit. These are experimental development builds, not proof of phone/car
 compatibility. A new source commit is not a downloadable build until its job
@@ -16,14 +16,14 @@ succeeds and uploads the artifact.
 1. Open [Android and source builds](https://github.com/GoldenDiamondPE/SubaruBridge/actions/workflows/check-source.yml?query=branch%3Afeature%2Fiphone-companion-061)
    or [iPhone builds](https://github.com/GoldenDiamondPE/SubaruBridge/actions/workflows/ios.yml?query=branch%3Afeature%2Fiphone-companion-061).
 2. Select the newest successful run for that branch. Check that both phones use
-   0.61. At the bottom of the run, open **Artifacts**. GitHub may require sign-in
+   the matching 0.62 candidate. At the bottom of the run, open **Artifacts**. GitHub may require sign-in
    to download an Actions artifact.
 3. Download and extract the matching ZIP:
 
 | Artifact | Contents |
 | --- | --- |
-| `SubaruBridge-android-0.61` | Normal APK, debug APK, test APK, directions and SHA-256 checksums |
-| `SubaruBridge-ios-0.61-requires-signing` | Device arm64 IPA requiring your signing/provisioning, directions and checksums |
+| `SubaruBridge-android-0.62` | Normal APK, debug APK, test APK, directions and SHA-256 checksums |
+| `SubaruBridge-ios-0.62.0-requires-signing` | Device arm64 IPA requiring your signing/provisioning, directions and checksums |
 | `SubaruBridge-source-and-directions` | Complete original source ZIP, build directions and phone setup guide |
 | `ios-simulator-preview` | Simulator Home screenshot; not a phone/car test |
 
@@ -34,7 +34,7 @@ are separate and must not be mistaken for the newest development build.
 
 ## Install Android
 
-Install `SubaruBridge-0.61-android-ci.apk`, not the test APK. Allow installation
+Install `SubaruBridge-0.62-android-ci.apk`, not the test APK. Allow installation
 from your browser/file manager only when Android asks. It runs on Android 11 or
 later, with arm64 and x86_64 included. The Pixel 6 is a target device.
 
@@ -42,8 +42,8 @@ GitHub-hosted builds use a build-runner development signing key. They are intend
 for fresh installation and may not update an existing locally signed installation
 or another runner's build. If Android reports an incompatible signature, **do not
 remove your current app until you have exported a complete Garage backup and
-confirmed you can restore it**. The owner-provided local APK retains the existing
-local key for normal in-place updates. No signing key is in the public source or
+confirmed you can restore it**. A local APK updates an installation only when its
+signing certificate matches that installed app. No signing key is in the public source or
 download artifact. Builders should configure their own stable private key.
 
 Open SubaruBridge, allow Nearby devices, turn on Bluetooth and wait for **Ready**.

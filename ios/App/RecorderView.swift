@@ -50,7 +50,7 @@ struct RecorderView: View {
                     Text(runtime.accessory.status).font(.callout)
                     Button("Inspect connected accessories") { runtime.accessory.inspect() }
                     Text("\(runtime.recordings.count) stored runs. Local HTTP preview: \(runtime.previewURL == nil ? "stopped" : "ready").").font(.caption.monospaced())
-                    Text("Build 0.57 · shared Rust transport and maintenance engine. Android RFCOMM, general notification access and HCI capture are not ordinary iOS capabilities.").font(.caption)
+                    Text("Build \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown") · shared Rust transport and maintenance engine. Android RFCOMM, general notification access and HCI capture are not ordinary iOS capabilities.").font(.caption)
                 }
             }
             if let issue = runtime.issue { Section { Text(issue).foregroundStyle(.red) } }

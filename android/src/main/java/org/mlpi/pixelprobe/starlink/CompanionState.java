@@ -17,6 +17,12 @@ final class CompanionState {
     }
     synchronized JSONObject snapshot(long now){
         if(value==null||now<received||now-received>30000)return null;
-        try{return new JSONObject(value.toString());}catch(Exception impossible){return null;}
+        try{
+            JSONObject copy=new JSONObject(value.toString()),route=copy.optJSONObject("route");
+            // Location age is measured on the iPhone at receipt; it keeps advancing
+            // while this immutable snapshot waits for the next Bluetooth read.
+            if(route!=null)route.put("ageSeconds",Math.min(604800,route.getLong("ageSeconds")+(now-received)/1000));
+            return copy;
+        }catch(Exception impossible){return null;}
     }
 }

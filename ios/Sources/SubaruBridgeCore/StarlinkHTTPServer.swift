@@ -85,7 +85,7 @@ private struct HeadUnitRequest {
 /// listener, external URLs, media credentials, raw capture or vehicle commands.
 public final class StarlinkHTTPServer {
     public static let entry = "/smartaccess/launcher/subarubridge-demo.html"
-    public static let build = "0.57-ios"
+    public static let build = "0.62-ios"
     public var observed: ((String, String, String, Int, Int) -> Void)?
     private let configuration: DashboardConfiguration
     private let lock = NSRecursiveLock()
