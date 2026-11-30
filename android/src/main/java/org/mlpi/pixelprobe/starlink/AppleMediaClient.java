@@ -7,7 +7,7 @@ import android.content.pm.PackageManager;
 import android.os.*;
 import java.util.*;
 
-/** Optional GATT client for Apple's public AMS. Pairing/authorization stay with the operating systems. */
+/** Shared GATT client for Apple's public AMS/ANCS and our companion. OS authorization is required. */
 final class AppleMediaClient {
     static final UUID SERVICE=UUID.fromString("89d3502b-0f36-433a-8ef4-c502ad55f8dc");
     static final UUID REMOTE=UUID.fromString("9b3c81d8-57b1-4a8a-b8df-0e56f7ca51c2");
@@ -19,20 +19,30 @@ final class AppleMediaClient {
     private static final UUID CCCD=UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
     static final UUID COMPANION=UUID.fromString("a3d5c1a0-24df-4a38-8c29-893c62137ef0");
     static final UUID SNAPSHOT=UUID.fromString("a3d5c1a1-24df-4a38-8c29-893c62137ef0");
+    static final UUID NOTIFICATIONS=UUID.fromString("7905f431-b5ce-4e99-a40f-4b1e122d00d0");
+    static final UUID NOTICE_SOURCE=UUID.fromString("9fbf120d-6301-42d9-8c58-25e699a21dbd");
+    static final UUID NOTICE_CONTROL=UUID.fromString("69d1d8f3-45e1-49a8-9821-9bbdfdaad9d9");
+    static final UUID NOTICE_DATA=UUID.fromString("22eac6e9-24d6-4bb5-be44-b36ace7c7bfb");
     private static AppleMediaClient instance;
     static synchronized AppleMediaClient get(Context context){if(instance==null)instance=new AppleMediaClient(context.getApplicationContext());return instance;}
     static synchronized void stopIfStarted(){if(instance!=null)instance.handler.post(()->{instance.selected=null;instance.close("iPhone connection paused with the car service",IPhoneLinkHealth.Stage.PAUSED);});}
     static void resumeIfConfigured(Context context){PhoneIntegrations phone=PhoneIntegrations.get(context);if(!phone.prefs().getBoolean("iphoneReconnect",false)||!wantsData(phone))return;String address=phone.prefs().getString("iphoneAddress","");if(!BluetoothAdapter.checkBluetoothAddress(address))return;try{BluetoothManager manager=context.getSystemService(BluetoothManager.class);if(manager!=null&&manager.getAdapter()!=null)get(context).connect(manager.getAdapter().getRemoteDevice(address));}catch(SecurityException|IllegalArgumentException ignored){}}
-    private static boolean wantsData(PhoneIntegrations phone){return phone.enabled("navigation")||(phone.enabled("music")&&phone.prefs().getString("musicSource","android").equals("iphone"));}
+    private static boolean wantsData(PhoneIntegrations phone){return phone.enabled("iphoneAlerts")||phone.enabled("navigation")||(phone.enabled("music")&&phone.prefs().getString("musicSource","android").equals("iphone"));}
     private final Context context;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Object timeouts=new Object();
+    private final Object noticeTimeouts=new Object();
     private final AppleMediaState media=new AppleMediaState();
     private final CompanionState companion=new CompanionState();
+    private final AncsState notifications=new AncsState();
     private final IPhoneLinkHealth health=new IPhoneLinkHealth();
     private final ArrayDeque<Operation> queue=new ArrayDeque<>();
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic remote,relay,attributeValue;
+    private BluetoothGattCharacteristic noticeSource,noticeControl,noticeData;
+    private AncsState.Fetch noticeFetch;
+    private volatile boolean notificationsDiscovered,noticeSourceReady,noticeDataReady;
+    private volatile String noticeNote="not connected";
     private boolean discoveryComplete;
     private BluetoothDevice selected;
     private int reconnectAttempts;
@@ -51,6 +61,9 @@ final class AppleMediaClient {
     String status(){return status+" · updates "+updates+", rejected "+rejected;}
     MediaSnapshot snapshot(){return media.snapshot(SystemClock.elapsedRealtime());}
     org.json.JSONObject companion(){return companion.snapshot(SystemClock.elapsedRealtime());}
+    List<AncsState.Alert> alerts(boolean calls){PhoneIntegrations phone=PhoneIntegrations.get(context);return phone.enabled("iphoneAlerts")&&phone.unlocked()?notifications.alerts(calls,SystemClock.elapsedRealtime()):Collections.emptyList();}
+    String notificationStatus(){return PhoneIntegrations.get(context).enabled("iphoneAlerts")?noticeNote:"off · enable iPhone texts & call alerts";}
+    private Map<String,Object> notificationHealth(){Map<String,Object> value=notifications.summary(SystemClock.elapsedRealtime());value.put("serviceFound",notificationsDiscovered);value.put("sourceSubscribed",noticeSourceReady);value.put("dataSubscribed",noticeDataReady);value.put("attributeAccess",noticeControl!=null&&noticeDataReady);return value;}
     Map<String,Object> diagnostics(){
         Map<String,Object> out=new LinkedHashMap<>();out.put("schema",1);out.put("experimental",true);
         out.put("status",status);out.put("ready",snapshot()!=null);out.put("acceptedUpdates",updates);out.put("rejectedUpdates",rejected);
@@ -65,6 +78,7 @@ final class AppleMediaClient {
         Map<String,Object> value=health.snapshot(timeline);long now=SystemClock.elapsedRealtime();
         value.put("companionAgeMs",companion.ageMs(now));value.put("companionReady",companion.snapshot(now)!=null);
         value.put("mediaReady",snapshot()!=null);value.put("acceptedUpdates",updates);value.put("rejectedUpdates",rejected);
+        value.put("notifications",notificationHealth());
         return value;
     }
     String inspection(){
@@ -72,9 +86,10 @@ final class AppleMediaClient {
         return "Connection: "+health.snapshot(false).get("stage")+"\nDirections/status: "+(age<0?"not received":(companion()!=null?"fresh":"expired")+" · last read "+age/1000+"s ago")
             +"\nMusic: "+(snapshot()!=null?"ready":"not ready")+"\nCompanion service: "+(companionDiscovered?"found":"not found")
             +"\nMedia service: "+(mediaDiscovered?"found":"not found")+"\nUpdates accepted: "+updates+" · rejected: "+rejected
+            +"\nTexts/call alerts: "+notificationStatus()+"\nNotification service: "+(notificationsDiscovered?"found":"not found")+"\nNotification counters: "+notificationHealth()
             +"\nLast operation: "+lastOperation+"\nLast failure: "+lastFailedOperation+(lastFailedGattStatus<0?"":" · GATT "+lastFailedGattStatus)
             +"\n\nRecent connection events (newest "+IPhoneLinkHealth.LIMIT+")"+health.timeline()
-            +"\n\nMetadata only. No device names, addresses, route text or track details. Export a private report from Tools to save this timeline.";
+            +"\n\nMetadata only. No device names, addresses, route text, track details, callers or message contents. Export a private report from Tools to save this timeline.";
     }
     private void observe(IPhoneLinkHealth.Stage stage,String operation,int result){health.event(stage,operation,result,SystemClock.elapsedRealtime());}
     void disconnect(){handler.post(()->{selected=null;PhoneIntegrations.get(context).prefs().edit().putBoolean("iphoneReconnect",false).apply();close("iPhone is disconnected",IPhoneLinkHealth.Stage.DISCONNECTED);});}
@@ -85,6 +100,7 @@ final class AppleMediaClient {
     private void close(String message,IPhoneLinkHealth.Stage stage) {
         observe(stage,lastOperation,stage==IPhoneLinkHealth.Stage.FAILED?-1:lastGattStatus);
         handler.removeCallbacksAndMessages(timeouts);queue.clear();inFlight=null;media.clear();companion.clear();remote=null;relay=null;attributeValue=null;Arrays.fill(attributeVersions,0);mediaAvailable=false;mediaNote="";serviceNote="";discoveryComplete=false;
+        handler.removeCallbacksAndMessages(noticeTimeouts);notifications.clear();noticeFetch=null;noticeSource=null;noticeControl=null;noticeData=null;noticeSourceReady=false;noticeDataReady=false;noticeNote="not connected";
         BluetoothGatt old=gatt;gatt=null;status=message;
         if(old!=null){try{old.disconnect();}catch(SecurityException ignored){}try{old.close();}catch(SecurityException ignored){}}
     }
@@ -95,11 +111,11 @@ final class AppleMediaClient {
         // All callers already run on the main handler. Posting again can put
         // this work behind a newer Disconnect and resurrect a canceled session.
             health.begin(SystemClock.elapsedRealtime());lastOperation="none";lastGattStatus=-1;selected=device;close("Preparing iPhone data",IPhoneLinkHealth.Stage.PREPARING);updates=0;rejected=0;remoteProperties=-1;entityProperties=-1;
-            companionDiscovered=false;mediaDiscovered=false;lastOperation="pairing";
+            companionDiscovered=false;mediaDiscovered=false;notificationsDiscovered=false;lastOperation="pairing";
             try {
                 if(Build.VERSION.SDK_INT>=31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){close("Allow Nearby devices on the SubaruBridge home screen first");return;}
                 if(device==null){close("Choose your iPhone first");return;}
-                if(!wantsData(PhoneIntegrations.get(context))){close("iPhone sharing paused · enable navigation or iPhone music to reconnect",IPhoneLinkHealth.Stage.PAUSED);return;}
+                if(!wantsData(PhoneIntegrations.get(context))){close("iPhone sharing paused · enable directions, iPhone music or iPhone alerts to reconnect",IPhoneLinkHealth.Stage.PAUSED);return;}
                 if(device.getBondState()!=BluetoothDevice.BOND_BONDED){
                     status="Confirm normal Bluetooth pairing on both phones";
                     observe(IPhoneLinkHealth.Stage.PAIRING,"none",-1);
@@ -113,7 +129,7 @@ final class AppleMediaClient {
                 gatt=device.connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE);
                 if(gatt==null){close("iPhone Bluetooth LE connection could not start");return;}
                 BluetoothGatt expected=gatt;
-                handler.postDelayed(()->{if(gatt==expected && !discoveryComplete)close("iPhone media setup timed out. Keep the iPhone nearby and start music before reconnecting.");},timeouts,30000);
+                handler.postDelayed(()->{if(gatt==expected && !discoveryComplete)close("iPhone setup timed out. Keep the iPhone nearby, check sharing and reconnect.");},timeouts,30000);
             }catch(SecurityException denied){close("iPhone media permission was revoked");}
             catch(RuntimeException unavailable){close("iPhone Bluetooth LE is unavailable. Pair normally and try again.");}
     }
@@ -142,15 +158,18 @@ final class AppleMediaClient {
         final byte[] value;
         final String verb,target;
         boolean read;int lookupKey=-1;long lookupVersion;String lookupTarget;
+        AncsState.Fetch notice;
         Operation(BluetoothGattCharacteristic c){this(c,new byte[0]);read=true;}
         Operation(BluetoothGattCharacteristic c,byte[] v){characteristic=c;descriptor=null;value=v;verb=null;target=null;}
         Operation(BluetoothGattCharacteristic c,String v,String t){characteristic=c;descriptor=null;verb=v;target=t;value=new byte[]{(byte)AppleMediaState.commandId(v)};}
         Operation(BluetoothGattCharacteristic c,int key,long version,String session,boolean reading){this(c,reading?new byte[0]:new byte[]{(byte)(key/4),(byte)(key%4)});read=reading;lookupKey=key;lookupVersion=version;lookupTarget=session;}
         Operation(BluetoothGattDescriptor d,byte[] v){descriptor=d;characteristic=null;value=v;verb=null;target=null;}
+        Operation(BluetoothGattCharacteristic c,AncsState.Fetch fetch){this(c,fetch.command());notice=fetch;}
         boolean isMedia(){UUID id=(descriptor!=null?descriptor.getCharacteristic():characteristic).getUuid();return REMOTE.equals(id)||UPDATE.equals(id)||ATTRIBUTE.equals(id);}
+        boolean isNotification(){UUID id=(descriptor!=null?descriptor.getCharacteristic():characteristic).getUuid();return NOTICE_SOURCE.equals(id)||NOTICE_DATA.equals(id)||NOTICE_CONTROL.equals(id);}
         boolean isServiceChanged(){return descriptor!=null&&CHANGED.equals(descriptor.getCharacteristic().getUuid());}
-        String label(){UUID id=(descriptor!=null?descriptor.getCharacteristic():characteristic).getUuid();String channel=CHANGED.equals(id)?"service-changed":SNAPSHOT.equals(id)?"companion":REMOTE.equals(id)?"media-command":UPDATE.equals(id)?"media-update":"media-attribute";return channel+(descriptor!=null?"-subscribe":read?"-read":verb!=null?"-control":"-register");}
-        boolean valid(){if(lookupKey>=0){PhoneIntegrations phone=PhoneIntegrations.get(context);return phone.enabled("music")&&phone.prefs().getString("musicSource","android").equals("iphone")&&lookupVersion==attributeVersions[lookupKey]&&lookupTarget.equals(media.session());}if(verb==null)return true;PhoneIntegrations phone=PhoneIntegrations.get(context);return phone.unlocked() && phone.enabled("music") && phone.prefs().getString("musicSource","android").equals("iphone") && media.permits(verb,target);}
+        String label(){UUID id=(descriptor!=null?descriptor.getCharacteristic():characteristic).getUuid();String channel=CHANGED.equals(id)?"service-changed":SNAPSHOT.equals(id)?"companion":NOTICE_SOURCE.equals(id)?"notification-source":NOTICE_DATA.equals(id)?"notification-data":NOTICE_CONTROL.equals(id)?"notification-attributes":REMOTE.equals(id)?"media-command":UPDATE.equals(id)?"media-update":"media-attribute";return channel+(descriptor!=null?"-subscribe":notice!=null?"-read":read?"-read":verb!=null?"-control":"-register");}
+        boolean valid(){if(isNotification()){PhoneIntegrations phone=PhoneIntegrations.get(context);return phone.enabled("iphoneAlerts")&&noticeSource!=null&&(notice==null||noticeControl!=null&&notifications.current(notice));}if(lookupKey>=0){PhoneIntegrations phone=PhoneIntegrations.get(context);return phone.enabled("music")&&phone.prefs().getString("musicSource","android").equals("iphone")&&lookupVersion==attributeVersions[lookupKey]&&lookupTarget.equals(media.session());}if(verb==null)return true;PhoneIntegrations phone=PhoneIntegrations.get(context);return phone.unlocked() && phone.enabled("music") && phone.prefs().getString("musicSource","android").equals("iphone") && media.permits(verb,target);}
         @SuppressWarnings("deprecation") boolean start() throws SecurityException {
             if(Build.VERSION.SDK_INT>=31&&context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED)
                 throw new SecurityException("Nearby devices permission revoked");
@@ -167,16 +186,41 @@ final class AppleMediaClient {
     }
     private void pump() {
         if(gatt==null || inFlight!=null)return;
-        if(queue.isEmpty()){if(mediaAvailable)media.ready();observe(IPhoneLinkHealth.Stage.CONNECTED,"none",-1);status=relay!=null?(companion.snapshot(SystemClock.elapsedRealtime())!=null?"iPhone companion data received":"iPhone connected · waiting for companion data") : mediaAvailable?"iPhone media ready · start Taurus on iPhone":"iPhone connected · waiting for media service; start music";if(!mediaNote.isEmpty())status+=" · "+mediaNote;if(!serviceNote.isEmpty())status+=" · "+serviceNote;return;}
+        enqueueNotificationFetch();
+        if(queue.isEmpty()){if(mediaAvailable)media.ready();observe(IPhoneLinkHealth.Stage.CONNECTED,"none",-1);status=relay!=null?(companion.snapshot(SystemClock.elapsedRealtime())!=null?"iPhone companion data received":"iPhone connected · waiting for companion data") : mediaAvailable?"iPhone media ready · start Taurus on iPhone":"iPhone connected";if(PhoneIntegrations.get(context).enabled("iphoneAlerts"))status+=" · "+noticeNote;if(!mediaNote.isEmpty())status+=" · "+mediaNote;if(!serviceNote.isEmpty())status+=" · "+serviceNote;return;}
         Operation op=queue.removeFirst();
-        if(!op.valid()){status="iPhone control canceled because the source, access or session changed";pump();return;}
+        if(!op.valid()||(op.notice!=null&&!notifications.begin(op.notice,SystemClock.elapsedRealtime()))){if(op.notice==noticeFetch)noticeFetch=null;status="iPhone request canceled because the source, access or session changed";pump();return;}
         inFlight=op;
         lastOperation=op.label();
         observe(IPhoneLinkHealth.Stage.EXCHANGING,lastOperation,-1);
-        try{if(!op.start()){if(op.isServiceChanged()){complete(gatt,op.descriptor,BluetoothGatt.GATT_FAILURE);return;}close("iPhone "+op.label()+" could not start. Reconnect to try again.");return;}}
+        try{if(!op.start()){if(op.isServiceChanged()||op.isNotification()){complete(gatt,op.descriptor!=null?op.descriptor:op.characteristic,BluetoothGatt.GATT_FAILURE);return;}close("iPhone "+op.label()+" could not start. Reconnect to try again.");return;}}
         catch(SecurityException denied){close("iPhone media permission was revoked");return;}
         catch(RuntimeException unavailable){close("iPhone media operation failed locally. No control was retried.");return;}
         handler.postDelayed(()->{if(inFlight==op)close("iPhone "+op.label()+" timed out. No control was retried.");},timeouts,10000);
+        if(op.notice!=null){BluetoothGatt expected=gatt;handler.removeCallbacksAndMessages(noticeTimeouts);handler.postDelayed(()->notificationTimedOut(expected,op.notice),noticeTimeouts,12000);}
+    }
+    private void enqueueNotificationFetch(){
+        if(noticeFetch!=null||!noticeSourceReady||!noticeDataReady||noticeControl==null||!PhoneIntegrations.get(context).enabled("iphoneAlerts")||queue.size()>=16)return;
+        AncsState.Fetch fetch=notifications.next(SystemClock.elapsedRealtime());if(fetch==null)return;
+        noticeFetch=fetch;queue.add(new Operation(noticeControl,fetch));
+    }
+    private void notificationTimedOut(BluetoothGatt expected,AncsState.Fetch fetch){
+        if(gatt==expected&&notifications.awaiting(fetch)){disableNotifications("notification data timed out · reconnect to retry");pump();}
+    }
+    private void disableNotifications(String reason){
+        handler.removeCallbacksAndMessages(noticeTimeouts);notifications.clear();noticeFetch=null;noticeSourceReady=false;noticeDataReady=false;
+        noticeSource=null;noticeData=null;noticeControl=null;noticeNote=reason;queue.removeIf(Operation::isNotification);rejected++;
+    }
+    private void configureNotifications(BluetoothGattService service,boolean enabled){
+        notificationsDiscovered=service!=null;if(!enabled){noticeNote="off";return;}
+        if(service==null){noticeNote="notification service not exposed · check iPhone Bluetooth sharing, then reconnect";return;}
+        BluetoothGattCharacteristic source=service.getCharacteristic(NOTICE_SOURCE),data=service.getCharacteristic(NOTICE_DATA),control=service.getCharacteristic(NOTICE_CONTROL);
+        if(source==null||(source.getProperties()&BluetoothGattCharacteristic.PROPERTY_NOTIFY)==0){noticeNote="notification source unavailable";return;}
+        noticeSource=source;
+        // Apple's attribute stream must be subscribed before requesting any attributes.
+        if(data!=null&&control!=null&&(data.getProperties()&BluetoothGattCharacteristic.PROPERTY_NOTIFY)!=0&&(control.getProperties()&BluetoothGattCharacteristic.PROPERTY_WRITE)!=0&&subscribe(data)){noticeData=data;noticeControl=control;}
+        if(!subscribe(source)){disableNotifications("notification subscription unavailable · reconnect to retry");return;}
+        noticeNote="authorizing iPhone notifications · check the iPhone";
     }
     private boolean subscribe(BluetoothGattCharacteristic c) throws SecurityException {
         if(Build.VERSION.SDK_INT>=31&&context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED)
@@ -206,10 +250,11 @@ final class AppleMediaClient {
                     relay=candidate;queue.add(new Operation(relay));scheduleCompanionRead(gatt);
                 }
             }
+            configureNotifications(gatt.getService(NOTIFICATIONS),phone.enabled("iphoneAlerts"));
             BluetoothGattService service=gatt.getService(SERVICE);
             mediaDiscovered=service!=null;
             if(service==null||!phone.enabled("music")||!phone.prefs().getString("musicSource","android").equals("iphone")){
-                if(relay==null){close("No enabled iPhone data service is exposed. Enable Navigation directions on Pixel and Share with Pixel in the iOS app, or select iPhone music.");return;}
+                if(relay==null&&noticeSource==null){close("No enabled iPhone data service is exposed. Check iPhone sharing, music or Bluetooth system notifications, then reconnect.");return;}
                 status="Waiting for iPhone media or companion data";pump();return;
             }
             attributeValue=service.getCharacteristic(ATTRIBUTE);
@@ -224,7 +269,7 @@ final class AppleMediaClient {
                 queue.add(new Operation(update,new byte[]{0,0,1}));
                 queue.add(new Operation(update,new byte[]{2,0,1,2,3}));
             }
-            if(!remoteEvents && !entityEvents && relay==null){close("This iPhone exposes no usable media or companion characteristics");return;}
+            if(!remoteEvents && !entityEvents && relay==null&&noticeSource==null){close("This iPhone exposes no usable enabled data characteristics");return;}
             mediaAvailable=remoteEvents||entityEvents;status="Subscribing to iPhone media";pump();
         }catch(SecurityException denied){close("iPhone media permission was revoked");}
     }
@@ -238,13 +283,30 @@ final class AppleMediaClient {
             // subscription must not clear the independent companion/music channels.
             inFlight=null;rejected++;serviceNote="service-change indications unavailable (GATT "+code+")";pump();return;
         }
+        if(inFlight.isNotification()){
+            Operation finished=inFlight;inFlight=null;
+            if(code!=BluetoothGatt.GATT_SUCCESS){
+                // ANCS error A2 means this UID vanished. No response stream follows a rejected write.
+                if(code==0xa2&&finished.notice!=null){notifications.missing(finished.notice);if(noticeFetch==finished.notice){noticeFetch=null;handler.removeCallbacksAndMessages(noticeTimeouts);}rejected++;}
+                else if(finished.descriptor!=null&&NOTICE_DATA.equals(finished.descriptor.getCharacteristic().getUuid())){noticeDataReady=false;noticeData=null;noticeControl=null;rejected++;noticeNote="text attributes denied · trying call categories only";}
+                else disableNotifications("notification access unavailable (GATT "+code+") · allow system notifications on iPhone and reconnect");
+            }else if(noticeSource!=null){
+                if(finished.descriptor!=null&&NOTICE_DATA.equals(finished.descriptor.getCharacteristic().getUuid()))noticeDataReady=true;
+                if(finished.descriptor!=null&&NOTICE_SOURCE.equals(finished.descriptor.getCharacteristic().getUuid()))noticeSourceReady=true;
+                if(noticeSourceReady)noticeNote=noticeDataReady&&noticeControl!=null?"texts & call alerts ready":"call categories ready · text attributes unavailable";
+            }
+            pump();return;
+        }
         if(code!=BluetoothGatt.GATT_SUCCESS&&inFlight.lookupKey>=0){
             int key=inFlight.lookupKey;inFlight=null;if(!queue.isEmpty()&&queue.peekFirst().lookupKey==key&&queue.peekFirst().read)queue.removeFirst();rejected++;pump();return;
         }
-        if(code!=BluetoothGatt.GATT_SUCCESS&&relay!=null&&inFlight.isMedia()){
+        if(code!=BluetoothGatt.GATT_SUCCESS&&(relay!=null||noticeSource!=null)&&inFlight.isMedia()){
             // Denied optional music access must not take down working directions.
             mediaAvailable=false;media.clear();remote=null;attributeValue=null;inFlight=null;
             queue.removeIf(Operation::isMedia);rejected++;mediaNote="music unavailable (GATT "+code+"); confirm authorization and reconnect";pump();return;
+        }
+        if(code!=BluetoothGatt.GATT_SUCCESS&&inFlight.descriptor!=null&&SNAPSHOT.equals(inFlight.descriptor.getCharacteristic().getUuid())&&(mediaAvailable||noticeSource!=null)){
+            relay=null;companion.clear();inFlight=null;queue.removeIf(op->op.characteristic!=null&&SNAPSHOT.equals(op.characteristic.getUuid()));rejected++;serviceNote="companion access unavailable (GATT "+code+")";pump();return;
         }
         if(code!=BluetoothGatt.GATT_SUCCESS){close("iPhone "+inFlight.label()+" failed (GATT "+code+"). Reconnect after checking iPhone sharing and authorization. No control was retried.");return;}
         inFlight=null;pump();
@@ -253,6 +315,16 @@ final class AppleMediaClient {
         if(peer!=gatt)return;
         if(CHANGED.equals(id)){rediscover();return;}
         if(SNAPSHOT.equals(id)){readCompanion();return;}
+        if(NOTICE_SOURCE.equals(id)||NOTICE_DATA.equals(id)){
+            if(noticeSource==null||!PhoneIntegrations.get(context).enabled("iphoneAlerts"))return;
+            try{
+                long now=SystemClock.elapsedRealtime();
+                if(NOTICE_SOURCE.equals(id)){notifications.source(data,now,noticeControl!=null&&noticeData!=null);updates++;}
+                else if(notifications.data(data,now)){handler.removeCallbacksAndMessages(noticeTimeouts);noticeFetch=null;updates++;}
+                pump();
+            }catch(java.io.IOException invalid){disableNotifications("notification stream rejected · reconnect to retry");pump();}
+            return;
+        }
         try {
             PhoneIntegrations phone=PhoneIntegrations.get(context);
             if(!mediaAvailable)return;
@@ -287,7 +359,7 @@ final class AppleMediaClient {
             try{if(code==BluetoothGatt.GATT_SUCCESS&&op.valid()){media.update(AppleMediaCodec.extended(op.lookupKey/4,op.lookupKey%4,data),SystemClock.elapsedRealtime());updates++;}else rejected++;}
             catch(Exception invalid){rejected++;}inFlight=null;pump();return;
         }
-        if(code!=BluetoothGatt.GATT_SUCCESS){close("iPhone data read failed (GATT "+code+"). Confirm pairing and reconnect.");return;}
+        if(code!=BluetoothGatt.GATT_SUCCESS){if(mediaAvailable||noticeSource!=null){relay=null;companion.clear();inFlight=null;rejected++;serviceNote="companion read unavailable (GATT "+code+")";pump();return;}close("iPhone data read failed (GATT "+code+"). Confirm pairing and reconnect.");return;}
         try{if(PhoneIntegrations.get(context).enabled("navigation")){if(companion.update(data,SystemClock.elapsedRealtime()))updates++;else rejected++;}}
         catch(Exception invalid){rejected++;}
         inFlight=null;pump();

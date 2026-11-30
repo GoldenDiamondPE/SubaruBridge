@@ -1,8 +1,9 @@
 # SubaruBridge
 
-Android 0.64 focuses on head-unit touch responses and visible refresh: fixes for
-two reproduced TCP stalls, a seconds clock and ten-second Home refresh. The next
-gate is the [parked-car touch/refresh check](docs/android-064.md).
+Android 0.65 adds opt-in **iPhone text previews and call alerts** through Apple's
+Bluetooth notification service. See [setup and testing](docs/iphone-notifications-065.md).
+It retains 0.64's TCP stall fixes, seconds clock and ten-second Home refresh. The
+[parked-car touch/refresh check](docs/android-064.md) remains required.
 
 An experimental, device-local Android workspace for the legacy SUBARU STARLINK
 infotainment interface. Build your own HTML dashboard and integrations without
@@ -79,7 +80,7 @@ review, verified severe-service notes, offline specifications and fuel/mileage
 summaries. See [ownership release details](docs/ownership-058.md).
 Android 0.59 adds background connection recovery, saved Pause, independent
 loopback-port recovery and clearer phone screens. See [the update and parked-car
-test](docs/android-059.md). For Android 0.64 and compatible iOS 0.62 candidate builds, use [GitHub build downloads
+test](docs/android-059.md). For Android 0.65 and compatible iOS 0.62 candidate builds, use [GitHub build downloads
 and install directions](docs/artifacts.md). Older [GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases)
 are separate; check the version before installing.
 The [iPhone/Pixel guide](docs/iphone-pixel-subaru.md) separates experimental music

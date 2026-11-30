@@ -32,6 +32,14 @@ take priority over optional extended music reads. These are app-owned connection
 observations; decoded packet import/replay and vehicle telemetry remain future work.
 The companion wire format is unchanged and works with the iOS 0.62 candidate.
 
+Android 0.65 implements the receiving slice of iPhone texts and call alerts using
+Apple's public ANCS service on that connection. Synthetic protocol/state, queue,
+failure-isolation and dashboard checks are in place. The next gate is normal iOS
+authorization and an actual incoming text/call, followed by parked Subaru display
+and factory-audio checks. Garmin's public notification setup informs the permission
+guide; no private Garmin protocol or watch identity is used. See
+[notification setup and verification](docs/iphone-notifications-065.md).
+
 1. **Media and STARLINK reliability:** fix reproducible Android player/control
    faults; bench-test the iPhone AMS adapter with Taurus; then test independent
    Subaru display, touch, audio coexistence and reconnect. Record evidence per layer.
@@ -55,8 +63,8 @@ The companion wire format is unchanged and works with the iOS 0.62 candidate.
    media features, configurable themes, virtual CDs, notifications and static
    fallbacks. Gate distracting features on reliable parked status.
 6. **Cross-platform work:** preserve native Apple and Android conventions; share
-   models and logic. Investigate authorized iPhone notification/accessory interfaces
-   separately from app-owned notifications, audio and telephone functions.
+   models and logic. Verify the ANCS text/call consumer with real iPhone notifications.
+   Keep app-owned notifications, audio and telephone functions as separate adapters.
 7. **Extensibility and advanced data:** documented restricted app/widget/theme SDK,
    richer desktop simulator, selective black-box recording and optional read-only
    OBD-II. Keep sensitive records local and access scoped.

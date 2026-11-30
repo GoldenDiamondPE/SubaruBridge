@@ -1,4 +1,5 @@
 <resources>
+    <item name="phone_iphone_alerts" type="id" />
     <item name="phone_home" type="id" />
     <item name="phone_recorder" type="id" />
     <item name="phone_developer" type="id" />

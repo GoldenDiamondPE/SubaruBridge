@@ -14,10 +14,12 @@ public final class BridgeCoreSmoke extends Instrumentation {
     private boolean connectionOnly;
     private boolean rotationOnly;
     private boolean companionOnly;
-    @Override public void onCreate(Bundle args){super.onCreate(args);companionOnly=args!=null&&"true".equals(args.getString("companionOnly"));rotationOnly=args!=null&&"true".equals(args.getString("rotationOnly"));connectionOnly=args!=null&&"true".equals(args.getString("connectionOnly"));reminderProbe=args==null?null:args.getString("reminderProbe");ownershipPreview=args!=null&&"true".equals(args.getString("ownershipPreview"));apps=args!=null && "true".equals(args.getString("apps"));start();}
+    private boolean ancsOnly;
+    @Override public void onCreate(Bundle args){super.onCreate(args);ancsOnly=args!=null&&"true".equals(args.getString("ancsOnly"));companionOnly=args!=null&&"true".equals(args.getString("companionOnly"));rotationOnly=args!=null&&"true".equals(args.getString("rotationOnly"));connectionOnly=args!=null&&"true".equals(args.getString("connectionOnly"));reminderProbe=args==null?null:args.getString("reminderProbe");ownershipPreview=args!=null&&"true".equals(args.getString("ownershipPreview"));apps=args!=null && "true".equals(args.getString("apps"));start();}
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     @Override public void onStart() {
         Bundle result=new Bundle();
+        if(ancsOnly){try{AncsChecks.run(getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("ancs","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(companionOnly){try{CompanionChecks.run(getTargetContext(),result);MediaChecks.run(getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("companion","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(rotationOnly){try{OwnershipRotationChecks.run(this,getTargetContext(),result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("ownershipRotation","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
         if(reminderProbe!=null){try{ReminderLifecycleChecks.run(getTargetContext(),reminderProbe,result);finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("reminderLifecycle","FAIL: "+e);finish(Activity.RESULT_CANCELED,result);}return;}
@@ -29,6 +31,7 @@ public final class BridgeCoreSmoke extends Instrumentation {
         if(code==Activity.RESULT_OK){try{OwnershipRotationChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("ownershipRotation","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{MediaChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("appleMedia","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{CompanionChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("companion","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
+        if(code==Activity.RESULT_OK){try{AncsChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("ancs","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{RecorderChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("recorder","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{ConnectionChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("connection","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK && apps){try{AppIntegrationChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("apps","FAIL: "+error);code=Activity.RESULT_CANCELED;}}

@@ -8,12 +8,14 @@ title: iPhone bridge experiments
 For the current implementation and platform research, see the updated
 [iPhone → Pixel → Subaru guide](iphone-pixel-subaru.md). Version 0.61 adds an
 encrypted app-owned route/battery connection alongside the optional AMS client;
-see [implementation and limits](iphone-companion-061.md). ANCS forwarding and
-audio repeating are not implemented.
+see [implementation and limits](iphone-companion-061.md). Android 0.65 adds a
+public-ANCS text/call consumer; see [setup and verification](iphone-notifications-065.md).
+Audio repeating is not implemented.
 
-The native iOS companion now builds and launches in a simulator. Its narrow
-route/battery link uses normal Bluetooth bonding and encrypted GATT access;
-physical phone verification is outstanding. Direct car transport is unverified.
+The native iOS companion builds and runs on the owner's iPhone 0.62 installation.
+Its route/battery link uses normal Bluetooth bonding and encrypted GATT access;
+companion data reached the Pixel over an existing bond. Fresh pairing, physical
+guidance/background behavior and direct car transport still need separate checks.
 Keep the Android RFCOMM transport, iPhone app actions and factory Bluetooth audio
 as separate components when testing.
 
@@ -24,20 +26,22 @@ also documents the Apple Notification Center Service (ANCS), which exposes many
 iOS notifications to authorized Bluetooth LE accessories. This is a different
 interface from an iOS app's UserNotifications framework.
 
-The proposed experiment is to use the Pixel as a normally paired BLE notification
-consumer. First establish whether the owner's iPhone exposes ANCS and permits
-access through the normal authorization flow. Do not assume availability: Apple
+The 0.65 Pixel app acts as a normally paired BLE notification consumer. The owner's
+iPhone exposed ANCS, accepted both subscriptions and delivered a real text preview
+to the Pixel dashboard on 2026-11-29. Other devices still need their own service
+and authorization check: Apple
 says the service may appear or disappear, all ANCS characteristics require
 authorization, and only Notification Source is mandatory.
 
-If access succeeds, a bounded, original decoder can handle add/update/remove
-events and optional fragmented attributes. Keep identifiers and content scoped
-to the current session and clear them on disconnect. Do not implement notification
-actions until the phone's supplied action labels and the user's confirmation
-flow have been verified. ANCS actions are not arbitrary message composition.
+The bounded, original decoder handles add/update/remove events and optional
+fragmented attributes. Identifiers and content are scoped to the current session
+and clear on disconnect. Notification actions remain future work pending the
+phone's supplied action labels and a verified confirmation flow. ANCS actions are
+not arbitrary message composition.
 
-This is a research plan, not an implemented or verified iPhone notification relay.
-No ANCS notification read or action is performed by the current app.
+The bounded ANCS event/attribute consumer and passive dashboard cards are now
+implemented with synthetic checks in 0.65. Actual iPhone authorization/delivery
+and Subaru rendering are separate outstanding gates. No ANCS action is sent.
 
 ## Audio and calls
 

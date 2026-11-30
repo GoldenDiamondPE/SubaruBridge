@@ -63,17 +63,19 @@ final class DashboardApps {
                 body.append("<p class=\"small\">Text instructions and estimates. Live map imagery and other iPhone apps' navigation feeds are not mirrored.</p>");break;
             case "calls":
                 title="Phone";subtitle="Your car's normal hands-free calling";
+                body.append(iPhoneCards(true));
                 body.append("<h2>Call your favorite</h2><p>Set a favorite number in phone Integrations. Prepare it here, then confirm on your phone.</p>").append(form("dial","","Prepare dialer"))
                     .append("<p class=\"small\">Place, answer and end calls using your phone or the Subaru's factory hands-free controls. SubaruBridge does not replace the default dialer or report a call as connected.</p>");break;
             case "messages":
-                title="Messages";subtitle="Recent Android notifications · optional sharing";
+                title="Messages";subtitle="iPhone and Android notification previews";
+                body.append(iPhoneCards(false));
                 List<PhoneIntegrations.Notice> notices=phone.messages();
-                if(notices.isEmpty())body.append("<h2>No shared messages</h2><p>Message sharing is off by default. Enable it in phone Integrations and keep the phone unlocked. Android may withhold sensitive notifications.</p>");
+                if(notices.isEmpty()&&!phone.enabled("iphoneAlerts"))body.append("<h2>No shared Android messages</h2><p>Enable Share Android messages in phone Integrations and keep the phone unlocked. Android may withhold sensitive notifications.</p>");
                 for(PhoneIntegrations.Notice notice:notices){
-                    body.append("<article class=\"message-card\"><h2>").append(HtmlView.escape(notice.title)).append("</h2><p>").append(HtmlView.escape(notice.text)).append("</p>");
+                    body.append("<article class=\"message-card\"><div class=\"small\">Android message</div><h2>").append(HtmlView.escape(notice.title)).append("</h2><p>").append(HtmlView.escape(notice.text)).append("</p>");
                     if(notice.canReply())body.append(form("reply",notice.id,"Prepare quick reply"));body.append("</article>");
                 }
-                body.append(form("compose","","Prepare new SMS")).append("<p class=\"small\">Every reply requires confirmation on your phone. Message contents are not written to diagnostic reports.</p>");break;
+                body.append(form("compose","","Prepare Android SMS")).append("<p class=\"small\">Android replies require confirmation on the Pixel. Read and reply to iPhone messages on the iPhone. Contents are not written to diagnostic reports.</p>");break;
             case "notifications":
                 title="Notifications";subtitle="Recent Android app notifications · optional sharing";
                 List<PhoneIntegrations.Notice> notifications=phone.notifications();
@@ -82,10 +84,29 @@ final class DashboardApps {
                 body.append("<p class=\"small\">Up to 20 notifications, held in memory for at most 30 minutes. Refresh for updates. Contents are excluded from diagnostic exports.</p>");break;
             default:throw new LocalHttp.Error(404,"Unknown dashboard app");
         }
+        if(!app.equals("calls")&&AppleMediaClient.get(context).alerts(true).stream().anyMatch(a->a.category==1))body.insert(0,"<p class=\"message-card\"><a href=\""+BASE+"calls\">Incoming iPhone call · open Phone</a></p>");
         String html=new CarUi(context).app(title,subtitle,body.toString(),app);
         // GET-only information cards refresh without replaying a submitted action.
-        if(app.equals("music")||app.equals("navigation"))html=html.replace("</head>","<meta http-equiv=\"refresh\" content=\"10;url="+BASE+app+"\"></head>");
+        boolean alerts=phone.enabled("iphoneAlerts");
+        if(alerts||app.equals("music")||app.equals("navigation"))html=html.replace("</head>","<meta http-equiv=\"refresh\" content=\""+(alerts&&(app.equals("calls")||app.equals("messages"))?5:10)+";url="+BASE+app+"\"></head>");
         return html;
+    }
+    private String iPhoneCards(boolean calls){
+        if(!phone.enabled("iphoneAlerts"))return "<p class=\"small\">Enable iPhone texts &amp; call alerts in Pixel Integrations to receive iPhone notifications here.</p>";
+        if(!phone.unlocked())return "<p>Unlock the Pixel to show iPhone alerts.</p>";
+        AppleMediaClient client=AppleMediaClient.get(context);List<AncsState.Alert> alerts=client.alerts(calls);StringBuilder body=new StringBuilder();
+        if(alerts.isEmpty())body.append("<h2>").append(calls?"No iPhone call alerts":"No shared iPhone messages").append("</h2><p class=\"small\">").append(HtmlView.escape(client.notificationStatus())).append("</p>");
+        for(AncsState.Alert alert:alerts){
+            String kind=calls?(alert.category==1?"Incoming call":alert.category==2?"Missed call":"Voicemail"):"Message";
+            body.append("<article class=\"message-card iphone-alert\"><div class=\"small\">iPhone · ").append(kind).append(alert.preExisting?" · existing notification":"").append("</div><h2>")
+                .append(HtmlView.escape(alert.title.isEmpty()?(calls?"Caller not provided by iOS":"iPhone message"):alert.title)).append("</h2>");
+            if(!alert.subtitle.isEmpty())body.append("<p>").append(HtmlView.escape(alert.subtitle)).append("</p>");
+            body.append("<p>").append(HtmlView.escape(alert.message.isEmpty()?"Preview not provided by iOS.":alert.message)).append("</p>");
+            if(alert.shortened)body.append("<p class=\"small\">Shortened Bluetooth preview · open the iPhone for the full message.</p>");
+            body.append("</article>");
+        }
+        body.append("<p class=\"small\">iOS notification previews, held in memory for up to 30 minutes and cleared on disconnect. Incoming-call alerts expire after two minutes if iOS supplies no removal. ");
+        body.append(calls?"Answer on the iPhone or Subaru hands-free controls. Call audio uses normal Bluetooth pairing.":"Allow Share System Notifications for the Pixel on iPhone. iOS Show Previews controls the available text; this is not a full inbox.").append("</p>");return body.toString();
     }
     private static String time(long ms){long seconds=Math.max(0,ms)/1000;return (seconds/60)+":"+String.format(java.util.Locale.ROOT,"%02d",seconds%60);}
 

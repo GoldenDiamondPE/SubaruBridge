@@ -131,6 +131,9 @@ public final class CarUi {
         values.put("clock","<span id=\"phone-clock\">"+HtmlView.escape(new SimpleDateFormat("h:mm:ss a",Locale.getDefault()).format(new Date()))+"</span>");
         values.put("battery",capacity<0 || capacity>100 ? "Unavailable" : capacity+"%");
         for (String field : new String[] {"eyebrow", "homeTitle", "homeSubtitle"}) values.put(field, HtmlView.escape(p(field)));
+        AppleMediaClient iphone=AppleMediaClient.get(context);
+        if(iphone.alerts(true).stream().anyMatch(a->a.category==1))values.put("homeSubtitle","Incoming iPhone call · open Phone");
+        else {int messages=iphone.alerts(false).size();if(messages>0)values.put("homeSubtitle","iPhone: "+messages+" message alert"+(messages==1?"":"s")+" · open Messages");}
         // The car browser runs this script-free page as a long-lived document. Refresh
         // its read-only snapshot, including seconds, so progress is visible without
         // navigating away. POST results never contain an automatic refresh.

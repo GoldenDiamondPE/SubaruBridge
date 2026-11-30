@@ -11,7 +11,8 @@ connection. Neither phone needs a computer during normal operation. Physical
 phone pairing, Taurus playback and simultaneous car audio still require testing.
 
 The iOS 0.62 candidate includes this connection plus recovery and diagnostic
-fixes. Android 0.63 adds a live connection inspector and prioritizes directions
+fixes. Android 0.65 adds an opt-in [iPhone notification consumer](iphone-notifications-065.md),
+while retaining 0.64's transport/refresh fixes. Android 0.63 added a live connection inspector and prioritized directions
 reads over optional music metadata, alongside the 0.62 disconnect-ordering and
 location-age fixes. Start with the
 [directions/battery bench](iphone-media-testing.md#062-recovery-candidate) before
@@ -44,7 +45,7 @@ enabling optional iPhone music. Physical pairing remains unverified.
 
 ## Phone setup
 
-1. Install matching 0.62 candidate builds. The iOS device IPA requires normal signing for
+1. Install Android 0.65 and compatible iOS 0.62 candidates. The iOS device IPA requires normal signing for
    your phone; it is not a universal, directly installable IPA.
 2. On the Pixel, allow Nearby devices, resume the car service on Home and enable
    **Navigation directions** in **Apps & integrations**. Keep the Pixel unlocked
@@ -115,7 +116,8 @@ is needed for this implementation.
 - Background/lock, Bluetooth-off/on and reconnect checks on both phones.
 - Actual head-unit touch, layout and long-drive checks after the 0.60 fixes.
 - Factory iPhone audio/hands-free alongside Pixel STARLINK data.
-- General iPhone notification/call-alert forwarding: ANCS research, not implemented.
+- ANCS SMS/iMessage previews and call alerts: Android consumer implemented in 0.65;
+  [normal iOS authorization and incoming-event testing](iphone-notifications-065.md) remain required.
 - Full map imagery, other apps' live directions, audio repeating, artwork and
   playlist browsing: not provided by this connection.
 - Direct iPhone-to-Subaru transport: existing accessory inspector retained, but

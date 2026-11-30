@@ -5,6 +5,36 @@ title: Verified results
 
 # Verified results
 
+## iPhone text/call notification candidate 0.65 — 2026-11-29
+
+The physical Pixel was updated in place to Android 0.65 using the retained local
+signing key, with the owner's installed iOS 0.62 unchanged. Enabling iPhone texts
+and call alerts discovered ANCS. Data Source and Notification Source subscriptions
+both completed with GATT 0, alongside companion and media subscriptions.
+
+The owner sent a real test text. The Pixel reported one ANCS event, one completed
+preview, zero rejected notifications, no queued/unfinished attributes, and continued
+fresh companion reads. Its native dashboard showed an iPhone Messages card with
+sender and message preview, and Home showed one message alert. Only counts and
+booleans are retained in this public account; notification contents are excluded.
+Unauthenticated access to the release's personal preview route returned 403 as
+expected; the native dashboard's authorized WebView was used for verification.
+
+The host JDK suite passes 189 protocol/state checks. The emulator passes the full
+11 component/UI suites including ANCS and existing integration fixtures. Added
+ANCS coverage exercises subscription ordering, data before write completion,
+fragmentation, invalid UIDs, source-only call fallback, independent-channel failure
+and response-timeout isolation, stale data, session cleanup, escaped cards and
+GET-only refresh. Android debug/test/release builds and both lint checks pass,
+along with 16 Python tests, 61 live HTTP contracts and the 29-check WebKit 534.34
+browser/app run. Additional synthetic Messages (800x480) and Phone (640x400)
+renders pass horizontal layout checks and were visually reviewed.
+
+The owner chose text-only hardware testing for now. Actual incoming/missed calls,
+voicemail, preview privacy/locked-phone behavior and extended background recovery
+still need phone tests. Real Subaru touch, notification refresh and simultaneous
+factory audio remain unverified. See [setup and next checks](iphone-notifications-065.md).
+
 ## Head-unit response/refresh candidate 0.64 — 2026-11-29
 
 Two TCP defects were reproduced before correction: missing zero-window probes

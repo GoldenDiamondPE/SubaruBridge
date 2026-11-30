@@ -15,7 +15,7 @@ final class IPhoneLinkHealth {
     synchronized void begin(long now){session++;started=now;}
     private static String operation(String value){
         if("none".equals(value)||"pairing".equals(value)||"service-change".equals(value))return value;
-        return value!=null&&value.matches("(?:service-changed|companion|media-command|media-update|media-attribute)-(?:subscribe|read|control|register)")?value:"other";
+        return value!=null&&value.matches("(?:service-changed|companion|media-command|media-update|media-attribute|notification-source|notification-data|notification-attributes)-(?:subscribe|read|control|register)")?value:"other";
     }
     synchronized void event(Stage next,String action,int code,long now){
         if(session==0&&events.isEmpty())started=now;
