@@ -13,12 +13,17 @@ TCP followed by absolute-form launcher lookup and timestamp GETs. The iOS router
 rejected these local absolute URLs. An original synthetic regression reproduced
 five failing assertions before correction; the corrected startup now passes.
 
-All 41 Swift component tests pass on the owner's Mac. The new accessory byte-pump
+All 42 Swift component tests pass on the owner's Mac. The new accessory byte-pump
 fixture uses the actual Rust engine, synthetic factory addressing, a fragmented
 SYN, seven-byte output writes, zero-write backpressure, startup lookup/clock/POST,
-a closed receive window and a touch acknowledgment. Listen-only mode sends no app
+a closed receive window and touch acknowledgments. A second packet journey
+advances the phone clock, fetches Home with GET, acknowledges three touches and
+retries the last form without counting it twice. Listen-only mode sends no app
 bytes; write failure, bounds, session cleanup and no speculative preamble are
 covered. No captured private bytes or bootstrap values enter the test source.
+Comparison with Android also found that an iOS preview-listener construction
+failure could leave the accessory handler unset. The handler is now assigned
+before that optional listener is constructed, matching Android's independence.
 
 The native iPhone simulator run covered nine UI journeys. Seven passed initially;
 the new direct panel required scrolling to its offscreen empty-state row, and

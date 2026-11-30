@@ -1,5 +1,19 @@
 # Changes
 
+## 0.66.0 iOS — direct connection investigation
+
+- Connect the shared Rust packet engine to an OS-authorized accessory stream,
+  with bounded partial writes, receive-window recovery and foreground cleanup.
+- Accept factory absolute requests for the fixed local HTTP origin. Return the
+  local launcher, timestamp and script-free dashboard instead of a retired server.
+- Carry Android's seconds clock, ten-second GET refresh and non-replayed touch
+  forms into the iPhone responder. Verify a changing clock and three touches
+  through synthetic accessory packets using the actual shared Rust engine.
+- Keep the accessory responder available if the optional phone-preview listener
+  cannot be created. Keep its setup independent as on Android.
+- Leave the default accessory protocol list empty until a real protocol is known.
+  Direct Subaru authorization, framing, visible updates and touch remain unverified.
+
 ## 0.64-dev — head-unit response and refresh reliability
 
 - Recover queued pages when a zero TCP receive window reopens but its window

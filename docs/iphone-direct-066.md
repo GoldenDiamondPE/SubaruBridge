@@ -38,6 +38,28 @@ credentials, other ports, fragments and malformed paths. Launcher lookup, clock,
 local launcher POST and touch forms now pass through the iOS byte adapter and
 actual Rust engine using original synthetic factory-shaped packets.
 
+## Android fixes carried into iPhone
+
+The comparison uses the current Android implementation, not the retired OEM
+runtime. The current Android touch/refresh fixes still require a parked-car
+acceptance test; their synthetic results are not a confirmed physical fix.
+
+| Android behavior | iPhone candidate |
+| --- | --- |
+| Recover a zero TCP receive window and retain only an unacknowledged suffix | Uses the same corrected Rust engine through its C ABI |
+| Answer the local launcher lookup, timestamp and factory absolute URL requests | Swift routes now accept the fixed local absolute origin and return the original local dashboard |
+| Refresh the script-free Home clock with GET every ten seconds | Same refresh path, seconds clock and a fresh phone snapshot per request |
+| Acknowledge touch forms without replaying an action on refresh | Native HTML forms, ordered/idempotent events and no automatic POST refresh |
+| Continue the car responder if the optional phone-preview listener cannot start | Accessory handler is assigned before the preview listener is created |
+| Expose the Bluetooth data service | Android owns an RFCOMM listener; iPhone still needs an OS-authorized accessory stream and an observed protocol declaration |
+
+The iPhone packet fixture now also advances the phone clock, fetches the Home GET
+refresh, acknowledges three separate touches, and retries the last form without
+counting it twice. It includes seven-byte writes and a closed receive window.
+This exercises the actual shared engine and Swift adapter with synthetic packets,
+not a Subaru or iPhone accessory connection. A successful packet test cannot
+supply the missing Apple transport capability or protocol name.
+
 ## What the new adapter does
 
 - Opens one `EASession` only when the selected connected accessory advertises a
@@ -86,6 +108,16 @@ head-unit app actions are a subsequent capability after transport is verified.
    automatically from the Android ANCS consumer.
 
 ## Configure a known protocol for a build
+
+The archived, signature-verified Android 2.3.5 app was also installed on an
+isolated emulator. It reached its network-error screen; that startup did not
+expose a working local HTTP responder. Comparing retained 2.3.5/2.3.7/2.3.8
+Android material did not establish an Apple protocol name. No installable
+original iPhone copy was located during this session. Subaru's
+[service bulletin](https://static.nhtsa.gov/odi/tsbs/2023/MC-10233902-0001.pdf)
+documents app-store removal and complete server shutdown in March 2023, and
+distinguishes the infotainment app from MySubaru telematics. An old app alone
+does not restore its former servers or authorize the new app's accessory stream.
 
 Place the observed reverse-DNS names in a private JSON array. Then on the Mac:
 

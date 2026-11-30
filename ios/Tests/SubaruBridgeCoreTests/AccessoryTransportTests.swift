@@ -99,6 +99,34 @@ final class AccessoryTransportTests: XCTestCase {
         var called = false; XCTAssertEqual(try transport.flush { _ in called = true; return -1 },0)
         XCTAssertFalse(called); XCTAssertEqual(transport.snapshot.slipFrames,1); XCTAssertEqual(transport.snapshot.httpRequests,0); XCTAssertEqual(transport.snapshot.sentBytes,0)
     }
+    func testAndroidClockAndThreeTouchJourneyThroughAccessoryPackets() throws {
+        var wallTime: UInt64 = 1795777200000
+        let router = try StarlinkHTTPServer(phone: {
+            StarlinkPhoneSnapshot(batteryPercent: 75,wallTimeMs: wallTime,uptimeMs: 5000)
+        })
+        let browser = try Browser(router)
+        func clock(_ response: Data) throws -> String {
+            let html = String(decoding: response,as: UTF8.self)
+            let start = try XCTUnwrap(html.range(of: "id=\"phone-clock\">"))
+            return String(html[start.upperBound...].prefix(while: { $0 != "<" }))
+        }
+        let launch = try browser.request("POST",StarlinkHTTPServer.entry,"pvr=synthetic&pid=fixture")
+        wallTime += 10_000; browser.now += 10_000
+        let refresh = try browser.request("GET","/subarubridge-diag/dashboard",closedWindow: true)
+        XCTAssertNotEqual(try clock(launch),try clock(refresh),"GET refresh returned a frozen clock")
+        _ = try browser.request("GET","/subarubridge-diag/basic?run=touch_journey&screen=2")
+        for count in 1...3 {
+            let form = "run=touch_journey&seq=\(count+1)&screen=2&action=touch&ok=1"
+            let response = try browser.request("POST","/subarubridge-diag/basic",form,closedWindow: count == 2)
+            let html = String(decoding: response,as: UTF8.self)
+            XCTAssertTrue(html.contains("Touches received: \(count)"))
+            XCTAssertFalse(html.contains("http-equiv=\"refresh\""),"Touch response would replay its POST")
+        }
+        let duplicate = try browser.request("POST","/subarubridge-diag/basic","run=touch_journey&seq=4&screen=2&action=touch&ok=1")
+        XCTAssertTrue(String(decoding: duplicate,as: UTF8.self).contains("Touches received: 3"),"Retry counted the same touch twice")
+        XCTAssertEqual(browser.transport.snapshot.queuedBytes,0)
+        XCTAssertEqual(browser.transport.snapshot.httpRequests,7)
+    }
     func testWriteFailureAndCloseDoNotConsumeOrLeakPendingBytes() throws {
         let transport = try AccessoryTransport(mode: .starlink,router: router())
         try transport.receive(Self.packet(100,0,2),at:0); let queued = transport.snapshot.queuedBytes

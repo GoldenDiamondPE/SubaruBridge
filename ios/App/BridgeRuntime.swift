@@ -69,12 +69,14 @@ final class LockedPhoneSnapshot: @unchecked Sendable {
             handler.observed = { source, method, route, status, count in
                 try? logger?.record("http", fields: ["source": .string(source), "method": .string(method), "route": .string(route), "status": .integer(Int64(status)), "responseBytes": .integer(Int64(count))])
             }
-            router = handler
+            // Like Android, the accessory responder must not depend on the
+            // optional phone-preview listener successfully binding a port.
+            router = handler; accessory.router = handler
             let network = try PreviewServer(router: handler) { [weak self] result in Task { @MainActor in
                 switch result { case let .success(url): self?.previewURL = url; self?.previewIssue = nil
                 case .failure: self?.previewIssue = "The local dashboard could not start. Reopen the app to try again."; self?.server = nil }
             } }
-            server = network; network.start(); accessory.router = handler
+            server = network; network.start()
         } catch { previewIssue = error.localizedDescription }
     }
     func selfCheck() {

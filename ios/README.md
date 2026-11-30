@@ -103,7 +103,7 @@ configuration/templates, run `python3 scripts/sync_ios_headunit.py`; CI checks
 that the packaged iOS copy matches. No extracted STARLINK application material
 is distributed.
 
-The 0.66 candidate passed 41 Swift component tests and an Apple SDK simulator
+The 0.66 candidate passed 42 Swift component tests and an Apple SDK simulator
 and unsigned arm64 device build. Nine native UI journeys cover app cards, favorites,
 notification denial, recorder/dashboard forms, Garage saving/history/relaunch
 the direct-connection protocol gate, companion setup and the local four-screen
