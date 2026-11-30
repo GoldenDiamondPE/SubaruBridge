@@ -13,6 +13,10 @@ dashboard/diagnostic adapters. Complete signed-phone checks before claiming pari
 in everyday operation. Direct iPhone-to-Subaru transport remains a separate milestone.
 
 Current work prioritizes Android reliability and a matching iPhone companion.
+The owner also requested a direct iPhone route. iOS 0.66 implements an accessory
+stream adapter and fixes a startup URL rejection reproduced from the Android
+handshake shape. The car must expose a usable Apple data protocol before this
+can replace the Pixel; see [direct connection inference and test](docs/iphone-direct-066.md).
 The immediate priority is physical head-unit touch and live display updates.
 Android 0.64 addresses reproduced TCP response stalls and adds stronger transport
 and browser checks; the [focused parked-car test](docs/android-064.md) gates further

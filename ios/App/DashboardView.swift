@@ -33,9 +33,69 @@ import SubaruBridgeCore
     }
 }
 
+struct DirectSubaruView: View {
+    @EnvironmentObject private var runtime: BridgeRuntime
+    @ObservedObject var link: AccessoryConnection
+    var body: some View {
+        Form {
+            Section("Direct iPhone → Subaru") {
+                Text("Connect the iPhone to the parked Subaru using its USB data port or supported accessory Bluetooth pairing. Keep SubaruBridge open for this foreground test; the Pixel is not involved.")
+                Text(link.status).accessibilityIdentifier("direct-status")
+                Button("Inspect connected accessories") { link.inspect() }.accessibilityIdentifier("direct-inspect")
+                Button("Find Bluetooth data accessory") { link.showBluetoothPicker() }.disabled(link.pickerBusy || link.active)
+                Text("Apple's picker shows iAP data accessories, not every paired audio device. An empty result does not establish incompatibility.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Protocol availability") {
+                LabeledContent("Declared data protocols", value: String(link.declaredProtocols.count)).accessibilityIdentifier("direct-protocol-count")
+                if link.declaredProtocols.isEmpty {
+                    Text("This build has no confirmed Subaru accessory protocol name. Inspect the real accessory first. Its advertised protocol can then be configured in a signed build; an Android Bluetooth UUID cannot substitute for it.").accessibilityIdentifier("direct-protocol-help")
+                } else { ForEach(link.declaredProtocols, id: \.self) { Text($0).font(.caption.monospaced()).textSelection(.enabled) } }
+                ShareLink("Share observed protocol names", item: link.observedProtocolList).disabled(link.accessories.allSatisfy { $0.protocols.isEmpty })
+            }
+            Section("Available data accessories") {
+                if link.inspected && link.accessories.isEmpty { Text("No app-accessible accessories were reported.").accessibilityIdentifier("direct-empty") }
+                ForEach(link.accessories) { accessory in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(accessory.name).font(.headline); Text(accessory.model).font(.caption)
+                        if accessory.protocols.isEmpty { Text("Protocols are not yet available.").font(.caption) }
+                        ForEach(Array(accessory.protocols.enumerated()), id: \.offset) { _, name in Text(name).font(.caption.monospaced()).textSelection(.enabled) }
+                        Button("Listen without sending app data") { link.connect(accessory.id, mode: .observe) }.disabled(!link.canOpen(accessory))
+                        Button("Connect experimental dashboard") { runtime.preparePreview(); link.connect(accessory.id, mode: .starlink) }.disabled(!link.canOpen(accessory))
+                    }
+                }
+                Button("Disconnect direct session") { link.stop() }.disabled(!link.active).accessibilityIdentifier("direct-disconnect")
+            }
+            if let stats = link.snapshot {
+                Section("Handshake progress") {
+                    LabeledContent("Mode", value: stats.mode == .observe ? "Listen only" : "STARLINK dashboard")
+                    LabeledContent("Bytes received / sent", value: "\(stats.receivedBytes) / \(stats.sentBytes)")
+                    LabeledContent("SLIP-framed blocks", value: String(stats.slipFrames))
+                    LabeledContent("HTTP requests", value: String(stats.httpRequests))
+                    LabeledContent("Launcher lookups", value: String(stats.launcherLookups))
+                    LabeledContent("Clock requests", value: String(stats.clockRequests))
+                    LabeledContent("Launcher pages", value: String(stats.launcherPages))
+                    LabeledContent("Check forms", value: String(stats.touchForms))
+                    LabeledContent("Queued output bytes", value: String(stats.queuedBytes))
+                    if let result = stats.lastHTTPStatus { LabeledContent("Last HTTP result", value: String(result)) }
+                }
+            }
+            Section("What this verifies") {
+                Text("The adapter uses the Android-observed SLIP/IP/TCP/HTTP sequence once iOS opens a matching accessory stream. A stream opening or HTTP reply does not prove that the Subaru displayed the page or received touch input.")
+                Text("Listen-only mode sends no app bytes. Dashboard mode answers supported local protocol requests. Incoming data stays in memory; reports contain counters and stages, excluding raw packets, protocol names and device identifiers.").font(.caption).foregroundStyle(.secondary)
+                NavigationLink("Record and export connection diagnostics") { RecorderView() }
+            }
+        }.navigationTitle("Direct Subaru").task { link.inspect() }
+    }
+}
+
+struct DirectConnectionStatus: View {
+    @ObservedObject var link: AccessoryConnection
+    var body: some View { LabeledContent("Connection", value: link.active ? "Direct accessory session open" : "No direct accessory session") }
+}
+
 struct ConnectionLabView: View {
+    @EnvironmentObject private var runtime: BridgeRuntime
     @StateObject private var workspace = Workspace()
-    @StateObject private var inventory = AccessoryInventory()
     @AppStorage("uiTheme") private var theme = "midnight"
     @State private var configuration: DashboardConfiguration?
     @State private var configurationError: String?
@@ -50,7 +110,7 @@ struct ConnectionLabView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     Text(configuration?.homeTitle ?? "SubaruBridge").font(.largeTitle.bold())
-                    Label("Local iPhone demo Â· No vehicle transport connected", systemImage: "info.circle")
+                    Label("Phone checks and connection diagnostics", systemImage: "info.circle")
                         .font(.callout).foregroundStyle(.secondary)
                     if let configurationError { Text(configurationError).foregroundStyle(.red) }
                     NavigationLink { RecorderView() } label: { Label("Record & diagnose", systemImage: "waveform.path.ecg") }.accessibilityIdentifier("tools-recorder")
@@ -75,18 +135,12 @@ struct ConnectionLabView: View {
                     GroupBox("Accessory investigation") {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("List accessories exposed to this app by iOS. An empty list does not establish that the Subaru is incompatible.").font(.callout)
-                            Button("Inspect connected accessories") { inventory.inspect() }
-                            if inventory.inspected && inventory.accessories.isEmpty { Text("No app-accessible accessories were reported.").font(.caption) }
-                            ForEach(inventory.accessories) { accessory in
-                                VStack(alignment: .leading) {
-                                    Text(accessory.name).font(.headline)
-                                    Text(accessory.model).font(.caption)
-                                    Text(accessory.protocols.joined(separator: "\n")).font(.caption.monospaced())
-                                }
-                            }
+                            Button("Inspect connected accessories") { runtime.accessory.inspect() }
+                            NavigationLink("Direct iPhone connection") { DirectSubaruView(link: runtime.accessory) }
+                            Text(runtime.accessory.status).font(.caption)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Text("Car transport is a separate milestone. This starter does not relay calls, messages or music, and has no server credentials or accessory identity material.").font(.caption).foregroundStyle(.secondary)
+                    Text("The direct accessory adapter requires an iOS-accessible data protocol. Use the direct connection screen to separate stream opening, incoming data and HTTP progress. Subaru display and touch still need a parked test.").font(.caption).foregroundStyle(.secondary)
                 }.padding()
             }
             .background(background).foregroundStyle(color("text", fallback: .primary))

@@ -50,11 +50,12 @@ final class LockedPhoneSnapshot: @unchecked Sendable {
     func timeline(_ id: String) -> String { (try? recorder?.timeline(id)) ?? "This recording is unavailable." }
     func report() throws -> Data {
         guard let recorder else { throw OwnershipError.storage }
-        return try recorder.report(metadata: ["product": .string("SubaruBridge"), "build": .string(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"), "scope": .string("App metadata and private notes only. Garage, credentials, messages and raw packets excluded."), "connection": .string(accessory.status), "preview": .string(previewURL == nil ? "stopped" : "ready"), "backgroundPolicy": .string("Recording saves when the app backgrounds; no continuous general background service is claimed")])
+        return try recorder.report(metadata: ["product": .string("SubaruBridge"), "build": .string(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"), "scope": .string("App metadata and private notes only. Garage, credentials, messages and raw packets excluded."), "connection": .string(accessory.status), "directAccessory": .object(accessory.metadata()), "preview": .string(previewURL == nil ? "stopped" : "ready"), "backgroundPolicy": .string("Recording saves and the experimental direct session stops when the app backgrounds")])
     }
     func background() {
         stopRecording("background")
-        accessory.stop(); server?.stop(); server = nil; previewURL = nil
+        if accessory.active { accessory.stop("The foreground direct-connection test stopped when SubaruBridge entered the background.") }
+        server?.stop(); server = nil; previewURL = nil
     }
     func preparePreview() {
         guard server == nil else { return }; samplePhone()

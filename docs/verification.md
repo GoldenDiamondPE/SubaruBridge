@@ -5,6 +5,42 @@ title: Verified results
 
 # Verified results
 
+## Direct iPhone connection candidate 0.66 — 2026-11-29
+
+The original Android startup was rechecked from the retained private November 25
+recording: the selected reconstruction has 81 TCP/IP packets, with car-initiated
+TCP followed by absolute-form launcher lookup and timestamp GETs. The iOS router
+rejected these local absolute URLs. An original synthetic regression reproduced
+five failing assertions before correction; the corrected startup now passes.
+
+All 41 Swift component tests pass on the owner's Mac. The new accessory byte-pump
+fixture uses the actual Rust engine, synthetic factory addressing, a fragmented
+SYN, seven-byte output writes, zero-write backpressure, startup lookup/clock/POST,
+a closed receive window and a touch acknowledgment. Listen-only mode sends no app
+bytes; write failure, bounds, session cleanup and no speculative preamble are
+covered. No captured private bytes or bootstrap values enter the test source.
+
+The native iPhone simulator run covered nine UI journeys. Seven passed initially;
+the new direct panel required scrolling to its offscreen empty-state row, and
+the existing Garage automation missed the padded edge of a native switch. The
+test harness now scrolls before checking and taps the switch center. Both focused
+rechecks pass. The failure screenshot/hierarchy confirmed the Garage control was
+off; no production Garage behavior was changed for this harness correction.
+
+The Apple SDK simulator build and unsigned arm64 device build pass. The 0.66 IPA
+was transferred to Windows with a matching SHA-256; its plist declares iPhoneOS,
+version 0.66.0/build 66, and an empty accessory protocol list. It has no embedded
+provisioning profile, signature or test bundle and requires the owner's signing.
+The 18 Python checks and shared original-asset checks pass.
+
+After a cable change, Xcode reported the physical iPhone available and paired.
+Its installed-app list showed SubaruBridge 0.62, with no original SUBARU STARLINK
+entry from which to recover a protocol declaration. This establishes developer
+access, not a Subaru data session. The Mac and iPhone were available, but the car
+was not available for this session. No direct accessory stream, iPhone-specific
+framing or physical Subaru display/touch/reconnect result is claimed. See
+[inference and the next connection test](iphone-direct-066.md).
+
 ## iPhone text/call notification candidate 0.65 — 2026-11-29
 
 The physical Pixel was updated in place to Android 0.65 using the retained local

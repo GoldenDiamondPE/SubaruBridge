@@ -5,7 +5,7 @@ public struct StarlinkPhoneSnapshot {
     public let wallTimeMs: UInt64
     public let uptimeMs: UInt64
     public var clock: String {
-        let formatter = DateFormatter(); formatter.dateFormat = "h:mm a"; formatter.locale = Locale(identifier: "en_US_POSIX")
+        let formatter = DateFormatter(); formatter.dateFormat = "h:mm:ss a"; formatter.locale = Locale(identifier: "en_US_POSIX")
         return formatter.string(from: Date(timeIntervalSince1970: Double(wallTimeMs) / 1000))
     }
     public init(batteryPercent: Int?, wallTimeMs: UInt64, uptimeMs: UInt64) {
@@ -31,7 +31,7 @@ public struct StarlinkHTTPResponse {
     }
 }
 
-private struct HeadUnitRequest {
+struct HeadUnitRequest {
     let method: String
     let path: String
     let query: [String: String]
@@ -45,7 +45,20 @@ private struct HeadUnitRequest {
         guard first.count == 3, ["HTTP/1.0", "HTTP/1.1"].contains(String(first[2])),
               first[0].utf8.allSatisfy({ (65...90).contains($0) }), !first[0].isEmpty else { throw StarlinkHTTPError(status: 400, message: "Invalid request line") }
         method = String(first[0])
-        let target = String(first[1])
+        var target = String(first[1])
+        // The factory browser sends absolute-form requests to this fixed local
+        // origin. This is not a forward proxy; other origins remain rejected.
+        if !target.hasPrefix("/") {
+            let lower = target.lowercased()
+            guard ["http://192.168.1.1", "http://192.168.1.1:80"].contains(where: { lower == $0 || lower.hasPrefix($0 + "/") || lower.hasPrefix($0 + "?") }),
+                  let url = URLComponents(string: target), url.scheme?.lowercased() == "http",
+                  url.percentEncodedHost == "192.168.1.1", url.port == nil || url.port == 80,
+                  url.user == nil, url.password == nil, url.fragment == nil else {
+                throw StarlinkHTTPError(status: 400, message: "Local request target required")
+            }
+            target = url.percentEncodedPath.isEmpty ? "/" : url.percentEncodedPath
+            if let query = url.percentEncodedQuery { target += "?" + query }
+        }
         guard target.hasPrefix("/"), !target.hasPrefix("//"), !target.contains("#"),
               target.utf8.allSatisfy({ $0 > 32 && $0 < 127 }) else { throw StarlinkHTTPError(status: 400, message: "Local request target required") }
         let parts = target.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
@@ -85,7 +98,7 @@ private struct HeadUnitRequest {
 /// listener, external URLs, media credentials, raw capture or vehicle commands.
 public final class StarlinkHTTPServer {
     public static let entry = "/smartaccess/launcher/subarubridge-demo.html"
-    public static let build = "0.62-ios"
+    public static let build = "0.66-ios"
     public var observed: ((String, String, String, Int, Int) -> Void)?
     private let configuration: DashboardConfiguration
     private let lock = NSRecursiveLock()
@@ -146,7 +159,7 @@ public final class StarlinkHTTPServer {
         let path = request?.path ?? "invalid"
         let category = path.hasPrefix(HeadUnitRenderer.prefix) ? "dashboard" :
             ["/", Self.entry, "/version", "/version/", "/timestamp/", "/kvs/launcher_url_vehicle/"].contains(path) ? "bootstrap" : "other"
-        observed?(["preview", "selfcheck", "accessory"].contains(source) ? source : "local",
+        observed?(["preview", "selfcheck", "accessory", "factory-fixture"].contains(source) ? source : "local",
                   ["GET", "POST"].contains(request?.method ?? "") ? request!.method : "other", category, result.status, result.body.count)
         return result
     }

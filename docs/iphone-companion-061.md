@@ -5,6 +5,10 @@ title: iPhone companion setup
 
 # iPhone directions and music through the Pixel
 
+iOS 0.66 retains this Pixel companion connection and adds a separate
+[direct accessory investigation](iphone-direct-066.md). iOS 0.62 remains compatible
+with the Pixel; a direct Subaru link still needs its own protocol/hardware test.
+
 Version 0.61 adds an experimental, local Bluetooth connection between the native
 iPhone companion and the Android STARLINK app. The Pixel remains the car's data
 connection. Neither phone needs a computer during normal operation. Physical

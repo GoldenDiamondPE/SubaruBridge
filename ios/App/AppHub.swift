@@ -50,6 +50,7 @@ struct AppHub: View {
                     NavigationLink { HeadUnitPreview() } label: { Label("Preview your dashboard", systemImage: "display") }.accessibilityIdentifier("workspace-dashboard")
                     NavigationLink { RecorderView() } label: { Label("Record & diagnose", systemImage: "waveform.path.ecg") }.accessibilityIdentifier("workspace-recorder")
                     NavigationLink { PixelRelaySetupView() } label: { Label("Use iPhone with your Pixel", systemImage: "iphone.radiowaves.left.and.right") }.accessibilityIdentifier("workspace-pixel-relay")
+                    NavigationLink { DirectSubaruView(link: runtime.accessory) } label: { Label("Connect directly to Subaru", systemImage: "cable.connector") }.accessibilityIdentifier("workspace-direct-subaru")
                     if garage.vehicle != .null { LabeledContent(garage.vehicle["nickname"].text ?? "Your vehicle", value: garage.distance(garage.summary["mileage"]["currentMm"].int)) }
                 }
                 Section("Your apps") {
@@ -67,7 +68,7 @@ struct AppHub: View {
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         LabeledContent("Phone time", value: context.date.formatted(date: .omitted, time: .shortened))
                     }
-                    LabeledContent("Connection", value: "Local phone only")
+                    DirectConnectionStatus(link: runtime.accessory)
                 }
             }.navigationTitle(configuration?.brand ?? "SubaruBridge")
                 .scrollDismissesKeyboard(.interactively)

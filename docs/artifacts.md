@@ -5,7 +5,7 @@ title: Download builds and setup directions
 
 # Download the latest companion builds
 
-The current Android 0.65 and iOS 0.62 development candidates are on `feature/iphone-companion-061`.
+The current Android 0.65 and iOS 0.66 development candidates are on `feature/iphone-companion-061`.
 GitHub Actions builds Android, iOS and the matching source/directions from each
 commit. These are experimental development builds, not proof of phone/car
 compatibility. A new source commit is not a downloadable build until its job
@@ -16,14 +16,15 @@ succeeds and uploads the artifact.
 1. Open [Android and source builds](https://github.com/GoldenDiamondPE/SubaruBridge/actions/workflows/check-source.yml?query=branch%3Afeature%2Fiphone-companion-061)
    or [iPhone builds](https://github.com/GoldenDiamondPE/SubaruBridge/actions/workflows/ios.yml?query=branch%3Afeature%2Fiphone-companion-061).
 2. Select the newest successful run for that branch. Use the Android 0.65 and
-   compatible iOS 0.62 candidates. At the bottom of the run, open **Artifacts**. GitHub may require sign-in
+   iOS 0.66 candidates. The older iOS 0.62 remains compatible with the Pixel relay.
+   At the bottom of the run, open **Artifacts**. GitHub may require sign-in
    to download an Actions artifact.
 3. Download and extract the matching ZIP:
 
 | Artifact | Contents |
 | --- | --- |
 | `SubaruBridge-android-0.65` | Normal APK, debug APK, test APK, directions and SHA-256 checksums |
-| `SubaruBridge-ios-0.62.0-requires-signing` | Device arm64 IPA requiring your signing/provisioning, directions and checksums |
+| `SubaruBridge-ios-0.66.0-requires-signing` | Device arm64 IPA requiring your signing/provisioning, directions and checksums |
 | `SubaruBridge-source-and-directions` | Complete original source ZIP, build directions and phone setup guide |
 | `ios-simulator-preview` | Simulator Home screenshot; not a phone/car test |
 
@@ -62,6 +63,12 @@ and provision it for your phone through your supported Xcode/device-signing
 workflow. Opening the IPA in Files does not install it. The [iOS build guide](https://github.com/GoldenDiamondPE/SubaruBridge/blob/feature/iphone-companion-061/ios/README.md)
 also explains building with your own Xcode signing account. Signing may require
 a Mac/host; normal app operation afterward needs no PC or server.
+
+Version 0.66 includes the [direct accessory connection investigation](iphone-direct-066.md).
+Its default build has no confirmed Subaru accessory protocol name. Direct use
+requires a real declared/advertised match and parked-car verification; downloading
+the IPA does not establish a working direct connection. The Pixel relay remains
+available with the same wire format.
 
 Follow [the complete iPhone → Pixel → Subaru setup](iphone-companion-061.md).
 On iPhone enable **Share with Pixel**; on Pixel select **Find iPhone companion**

@@ -1,10 +1,16 @@
-# SubaruBridge iOS 0.62.0 candidate
+# SubaruBridge iOS 0.66.0 connection candidate
 
 The native iPhone app now brings Home, Garage, dashboard preview and diagnostic
 tools into one app. It targets iOS 17 and later and preserves the existing bundle
 identifier, favorite settings and local check results when upgrading.
 
 ## Included
+
+- Direct accessory connection investigation: an actual EASession stream adapter,
+  listen-only and experimental shared-Rust dashboard modes, partial-write handling,
+  startup counters and factory-style absolute HTTP URL support. The default has
+  no confirmed Subaru accessory protocol name; direct car compatibility remains
+  unverified. See [inference, setup and remaining gates](../docs/iphone-direct-066.md).
 
 - Experimental opt-in encrypted Bluetooth route/battery sharing with the Pixel,
   Apple Maps route planning and user-started background guidance. Matching Android
@@ -44,9 +50,11 @@ encrypted backup is claimed by this release.
 ## Platform and car limits
 
 Android's observed STARLINK path uses Classic RFCOMM with SLIP/IP/TCP/HTTP. The
-shared Rust engine is built for iPhone, but the iOS accessory data channel and
-its framing have not been verified. Accessory inspection sends no experimental
-messages. No protocol names, accessory identities or authentication are invented.
+shared Rust engine is built for iPhone, and 0.66 connects it to authorized
+External Accessory streams. The actual Subaru iOS data channel and its framing
+remain unverified. Inspection/listen-only mode sends no app bytes; the explicitly
+selected dashboard mode responds to supported local traffic. No protocol names,
+accessory identities or authentication are invented. This candidate is foreground-only.
 The preview and phone self-check are not physical Subaru results.
 
 Ordinary iOS apps do not expose another app's global notification inbox or
@@ -95,18 +103,19 @@ configuration/templates, run `python3 scripts/sync_ios_headunit.py`; CI checks
 that the packaged iOS copy matches. No extracted STARLINK application material
 is distributed.
 
-The Mac passed 32 Swift component tests, 76 shared Rust regressions, an Apple
-SDK simulator build and all six native UI journeys: app cards, favorites,
+The 0.66 candidate passed 41 Swift component tests and an Apple SDK simulator
+and unsigned arm64 device build. Nine native UI journeys cover app cards, favorites,
 notification denial, recorder/dashboard forms, Garage saving/history/relaunch
-and the local four-screen check. The Garage test confirms multiple maintenance
+the direct-connection protocol gate, companion setup and the local four-screen
+check. The Garage test confirms multiple maintenance
 items, an unknown service date and a preserved 70,000–74,000-mile service range.
 The native Files export picker is checked separately from the shared backup
-round-trip tests. A development-signed arm64 IPA was archived and exported;
-signature, profile, version, resources and transfer checksum were verified.
+round-trip tests. The current arm64 IPA requires signing; its device platform,
+version, absence of a test bundle and transfer checksum were verified.
 The generated icon is also checked after Apple's PNG optimization.
-Physical iPhone validation of this new Garage build and direct Subaru
-display/touch/reconnect remain required. The owner's earlier basic iPhone launch
-and notification result does not certify these newer features.
+Physical direct accessory exposure, protocol/framing and Subaru display/touch/
+reconnect remain required. The owner's installed iOS 0.62 and working Pixel relay
+do not establish the direct path. See [current verification](../docs/verification.md).
 
 Primary references: [External Accessory](https://developer.apple.com/documentation/externalaccessory/),
 [accessory protocol declarations](https://developer.apple.com/documentation/bundleresources/information-property-list/uisupportedexternalaccessoryprotocols),

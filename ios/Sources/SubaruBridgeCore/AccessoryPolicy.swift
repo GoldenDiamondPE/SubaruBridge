@@ -26,6 +26,10 @@ public enum AccessoryPolicy {
         if let protocolName = supported.first(where: { advertised.contains($0) }) { return .ready(protocolName: protocolName) }
         return .unsupportedProtocol
     }
+    public static func matchingProtocols(declared: [String], advertised: [String]) -> [String] {
+        var seen = Set<String>()
+        return declared.filter { validProtocol($0) && advertised.contains($0) && seen.insert($0).inserted }
+    }
 }
 
 /// Partial writes and backpressure are normal for accessory streams. Never lose

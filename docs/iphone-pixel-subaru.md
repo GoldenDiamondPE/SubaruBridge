@@ -13,6 +13,10 @@ needs a computer during normal use. Follow [the matching-build setup and
 limits](iphone-companion-061.md). Companion data was received over the owner's
 existing bond; fresh pairing and individual capabilities still need separate checks.
 
+For the separate path that removes Android, iOS 0.66 now includes a direct
+External Accessory adapter and startup/clock fixes. It still needs a real declared
+Subaru protocol and physical verification; see [direct iPhone investigation](iphone-direct-066.md).
+
 ## What each link can do
 
 | Path | Current implementation | Evidence still needed |

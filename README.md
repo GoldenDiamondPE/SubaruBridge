@@ -1,5 +1,10 @@
 # SubaruBridge
 
+iOS 0.66 adds a direct accessory stream adapter and fixes rejection of the
+factory-style startup URLs. It needs a real declared Subaru accessory protocol
+and a parked-car test; direct compatibility is not yet established. See
+[the Android-handshake inference and iPhone test](docs/iphone-direct-066.md).
+
 Android 0.65 adds opt-in **iPhone text previews and call alerts** through Apple's
 Bluetooth notification service. See [setup and testing](docs/iphone-notifications-065.md).
 It retains 0.64's TCP stall fixes, seconds clock and ten-second Home refresh. The
@@ -80,7 +85,7 @@ review, verified severe-service notes, offline specifications and fuel/mileage
 summaries. See [ownership release details](docs/ownership-058.md).
 Android 0.59 adds background connection recovery, saved Pause, independent
 loopback-port recovery and clearer phone screens. See [the update and parked-car
-test](docs/android-059.md). For Android 0.65 and compatible iOS 0.62 candidate builds, use [GitHub build downloads
+test](docs/android-059.md). For Android 0.65 and iOS 0.66 candidate builds, use [GitHub build downloads
 and install directions](docs/artifacts.md). Older [GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases)
 are separate; check the version before installing.
 The [iPhone/Pixel guide](docs/iphone-pixel-subaru.md) separates experimental music

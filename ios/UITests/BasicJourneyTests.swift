@@ -38,6 +38,19 @@ import XCTest
         XCTAssertTrue(app.staticTexts["pixel-relay-status"].exists)
         let capture=XCTAttachment(screenshot:app.screenshot());capture.name="iPhone companion setup";capture.lifetime = .keepAlways;add(capture)
     }
+    func testDirectSubaruAvailabilityAndProtocolGate() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launch()
+        XCTAssertTrue(app.staticTexts["unified-home"].waitForExistence(timeout:20))
+        let direct = app.buttons["workspace-direct-subaru"]; reveal(direct,app:app); direct.tap()
+        XCTAssertTrue(app.staticTexts["direct-status"].waitForExistence(timeout:5))
+        let inspect = app.buttons["direct-inspect"]; inspect.tap()
+        XCTAssertFalse(app.staticTexts["direct-status"].label.contains("display verified"))
+        reveal(app.staticTexts["direct-protocol-help"],app:app)
+        reveal(app.staticTexts["direct-empty"],app:app)
+        let disconnect = app.buttons["direct-disconnect"]; reveal(disconnect,app:app); XCTAssertFalse(disconnect.isEnabled)
+        let capture = XCTAttachment(screenshot:app.screenshot()); capture.name = "Direct Subaru availability"; capture.lifetime = .keepAlways; add(capture)
+    }
     func testAppCardsAndUnavailableActions() throws {
         continueAfterFailure = false
         let app = XCUIApplication(); app.launch()
@@ -134,10 +147,11 @@ import XCTest
         let expected = on ? "1" : "0"
         if toggle.value as? String != expected {
             print("Switch before: " + toggle.debugDescription)
-            let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
-            // SwiftUI may expose the entire row as a Switch. Tap its trailing
-            // control rather than the label, which can miss after form layout.
-            control.coordinate(withNormalizedOffset:CGVector(dx:0.93,dy:0.5)).tap()
+            let control = toggle.switches.firstMatch
+            // Some SDKs expose both the row and the small native control as
+            // Switches. Hit the control's center, avoiding its padded edge.
+            if control.exists && control.frame.width < 120 { control.tap() }
+            else { toggle.coordinate(withNormalizedOffset:CGVector(dx:0.875,dy:0.5)).tap() }
         }
         let changed = XCTWaiter.wait(for:[XCTNSPredicateExpectation(predicate:NSPredicate(format:"value == %@",expected),object:toggle)],timeout:3) == .completed
         if !changed { screenshot("switch-failure-" + toggle.identifier); print("Switch after: " + toggle.debugDescription) }

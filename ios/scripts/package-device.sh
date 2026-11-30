@@ -4,6 +4,12 @@ cd "$(dirname "$0")/.."
 mode=${1:-signed}
 if [ "$mode" != signed ] && [ "$mode" != unsigned ]; then echo 'Choose signed or unsigned'; exit 2; fi
 mkdir -p build/artifacts
+info="$PWD/App/Info.plist"
+if [ -n "${SUBARUBRIDGE_ACCESSORY_PROTOCOLS_FILE:-}" ]; then
+  info="$PWD/build/AccessoryInfo.plist"
+  python3 scripts/accessory-protocols.py --input App/Info.plist \
+    --protocols "$SUBARUBRIDGE_ACCESSORY_PROTOCOLS_FILE" --output "$info"
+fi
 swift scripts/render-icon.swift App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 ARCHS=arm64 bash scripts/build-rust-core.sh iphoneos
 if [ "$mode" = signed ]; then
@@ -11,7 +17,7 @@ if [ "$mode" = signed ]; then
   archive="$PWD/build/DeviceArchive-$(date -u +%Y%m%d-%H%M%S).xcarchive"
   xcodebuild -project SubaruBridge.xcodeproj -scheme SubaruBridge -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$archive" -jobs 2 \
-    -allowProvisioningUpdates DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CODE_SIGN_STYLE=Automatic archive
+    -allowProvisioningUpdates DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CODE_SIGN_STYLE=Automatic INFOPLIST_FILE="$info" archive
   export DEVELOPMENT_TEAM
   python3 - <<'PY'
 import os,plistlib
@@ -26,7 +32,7 @@ PY
 else
   xcodebuild -project SubaruBridge.xcodeproj -scheme SubaruBridge -configuration Release \
     -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath build/UnsignedDevice -jobs 2 \
-    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO INFOPLIST_FILE="$info" build
   app="$PWD/build/UnsignedDevice/Build/Products/Release-iphoneos/SubaruBridge.app"
   version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
   xcrun vtool -show-build "$app/SubaruBridge" | grep -q 'platform IOS'

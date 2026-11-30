@@ -13,12 +13,26 @@ final class BridgeTests: XCTestCase {
         let server = try router()
         let home = get("/subarubridge-diag/dashboard", server)
         XCTAssertEqual(home.status, 200); XCTAssertTrue(String(decoding: home.body, as: UTF8.self).contains("Music"))
-        XCTAssertTrue(String(decoding: home.body, as: UTF8.self).contains("http-equiv=\"refresh\" content=\"60;url=/subarubridge-diag/dashboard\""))
+        XCTAssertTrue(String(decoding: home.body, as: UTF8.self).contains("http-equiv=\"refresh\" content=\"10;url=/subarubridge-diag/dashboard\""))
         XCTAssertEqual(post("/subarubridge-diag/settings", "theme=daylight&layout=list", server).status, 200)
         XCTAssertEqual(server.theme, "daylight"); XCTAssertEqual(server.layout, "list")
         XCTAssertEqual(post("/subarubridge-diag/settings", "theme=evil&layout=list", server).status, 400)
         XCTAssertEqual(server.theme, "daylight")
         XCTAssertEqual(get("/version", server).status, 200)
+    }
+    func testFactoryAbsoluteStartupRequests() throws {
+        let server = try router()
+        let lookup = get("http://192.168.1.1/kvs/launcher_url_vehicle/", server)
+        XCTAssertEqual(lookup.status, 200)
+        XCTAssertEqual(String(decoding: lookup.body, as: UTF8.self), "http://192.168.1.1" + StarlinkHTTPServer.entry)
+        XCTAssertEqual(get("http://192.168.1.1/timestamp/", server).status, 200)
+        let launcher = post("http://192.168.1.1" + StarlinkHTTPServer.entry, "pvr=synthetic&pid=fixture", server)
+        XCTAssertEqual(launcher.status, 200)
+        XCTAssertTrue(String(decoding: launcher.body, as: UTF8.self).contains("Your dashboard"))
+        XCTAssertEqual(get("http://192.168.1.1:80/version", server).status, 200)
+        for target in ["https://192.168.1.1/version", "http://192.168.1.1:8080/version", "http://192.168.1.1.evil/version", "http://person@192.168.1.1/version", "http://192.168.1.1/%0aInjected", "http://192.168.1.1/version#fragment"] {
+            XCTAssertEqual(get(target, server).status, 400, target)
+        }
     }
     func testJavaScriptFreeTouchRetryIsIdempotent() throws {
         let server = try router(); XCTAssertEqual(get("/subarubridge-diag/basic?run=qa&screen=2", server).status, 200)
