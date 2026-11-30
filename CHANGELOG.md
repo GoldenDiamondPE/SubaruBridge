@@ -1,5 +1,25 @@
 # Changes
 
+## 0.63-dev — iPhone connection inspector
+
+- Add expandable live channel health and a bounded 40-event operation timeline in
+  Android Apps & integrations. Explicit private reports include the timeline;
+  opt-in recordings sample a compact summary every five seconds.
+- Keep device names/addresses, route text, track details and raw attributes out of
+  inspector metadata. Report missing, fresh and expired companion data separately.
+- Prioritize companion reads behind an active operation, deduplicate only other
+  companion reads, and retain the 16-operation queue cap. Optional extended music
+  reads no longer suppress a directions refresh.
+- Add retention, sanitization, copy-isolation, priority/deduplication/queue-limit,
+  recorder-summary and native expand/collapse checks. iOS 0.62 remains compatible;
+  physical two-phone and Subaru checks are still required.
+- Select a simulator runtime that supports the requested iPhone model, and only
+  save successfully created dedicated QA device IDs. Force fresh Android test
+  Activities so a reused single-top Activity cannot stall instrumentation.
+- Recognize both iOS Files export layouts, check the filename when exposed, and
+  navigate back through Browse when a restored folder hides Cancel. Target the
+  actual switch control in Garage journeys rather than its enclosing row label.
+
 ## 0.62-dev — iPhone relay recovery candidate
 
 - Preserve companion/music sessions when an optional Service Changed subscription

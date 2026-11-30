@@ -23,13 +23,16 @@ public final class IntegrationsActivity extends Activity {
     private TextView access;
     private TextView musicStatus;
     private TextView companionStatus;
+    private TextView connectionDetails;
+    private Button detailsButton;
+    private boolean showDetails;
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private final Runnable refreshMusic=new Runnable(){public void run(){if(companionStatus!=null)companionStatus.setText(AppleMediaClient.get(IntegrationsActivity.this).status());if(musicStatus!=null){String source=integrations.prefs().getString("musicSource","android");musicStatus.setText(source.equals("iphone")?"iPhone music selected · connection status above":"Android music · "+(integrations.prefs().getString("musicPackage","").isEmpty()?"follow the active player":integrations.prefs().getString("musicPackage","")));}handler.postDelayed(this,1000);}};
+    private final Runnable refreshMusic=new Runnable(){public void run(){if(companionStatus!=null)companionStatus.setText(AppleMediaClient.get(IntegrationsActivity.this).status());if(connectionDetails!=null&&showDetails)connectionDetails.setText(AppleMediaClient.get(IntegrationsActivity.this).inspection());if(musicStatus!=null){String source=integrations.prefs().getString("musicSource","android");musicStatus.setText(source.equals("iphone")?"iPhone music selected · connection status above":"Android music · "+(integrations.prefs().getString("musicPackage","").isEmpty()?"follow the active player":integrations.prefs().getString("musicPackage","")));}handler.postDelayed(this,1000);}};
     private PhonePalette palette;
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private GradientDrawable rounded(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private void label(String text,int size){TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(size>=22?palette.text:palette.muted);if(size>=22)v.setTypeface(null,Typeface.BOLD);v.setPadding(0,dp(12),0,dp(8));page.addView(v);}
-    private void button(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(16);b.setTextColor(palette.accent);b.setBackground(rounded(palette.surface,14));b.setMinHeight(dp(50));b.setPadding(dp(16),dp(12),dp(16),dp(12));b.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(8),0,dp(8));page.addView(b,p);}
+    private Button button(String text,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(16);b.setTextColor(palette.accent);b.setBackground(rounded(palette.surface,14));b.setMinHeight(dp(50));b.setPadding(dp(16),dp(12),dp(16),dp(12));b.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(8),0,dp(8));page.addView(b,p);return b;}
     private void toggle(String key,String title,String detail){
         LinearLayout group=new LinearLayout(this);group.setOrientation(LinearLayout.VERTICAL);group.setPadding(dp(16),dp(13),dp(16),dp(14));group.setBackground(rounded(palette.surface,18));
         Switch value=new Switch(this);value.setText(title);value.setTextColor(palette.text);value.setTextSize(16);value.setChecked(integrations.enabled(key));value.setPadding(0,0,0,dp(8));
@@ -48,6 +51,13 @@ public final class IntegrationsActivity extends Activity {
         label("Apps & integrations",28);label("Choose what appears on your Subaru dashboard.",15);
         button("Find iPhone companion",this::findCompanion);
         companionStatus=new TextView(this);companionStatus.setTextSize(15);companionStatus.setTextColor(palette.muted);companionStatus.setPadding(0,dp(12),0,dp(4));page.addView(companionStatus);
+        companionStatus.setId(org.mlpi.pixelprobe.R.id.phone_iphone_status);
+        showDetails=saved!=null&&saved.getBoolean("iphoneDetails");
+        detailsButton=button(showDetails?"Hide iPhone connection details":"Show iPhone connection details",()->{
+            showDetails=!showDetails;detailsButton.setText(showDetails?"Hide iPhone connection details":"Show iPhone connection details");
+            connectionDetails.setText(AppleMediaClient.get(this).inspection());connectionDetails.setVisibility(showDetails?View.VISIBLE:View.GONE);
+        });detailsButton.setId(org.mlpi.pixelprobe.R.id.phone_iphone_details_toggle);
+        connectionDetails=new TextView(this);connectionDetails.setId(org.mlpi.pixelprobe.R.id.phone_iphone_details);connectionDetails.setTextSize(14);connectionDetails.setTextColor(palette.muted);connectionDetails.setTypeface(Typeface.MONOSPACE);connectionDetails.setTextIsSelectable(true);connectionDetails.setVisibility(showDetails?View.VISIBLE:View.GONE);page.addView(connectionDetails);
         button("iPhone + Pixel setup",()->new AlertDialog.Builder(this).setTitle("Use iPhone with your Pixel")
                 .setMessage("Keep SubaruBridge ready on the Pixel. On iPhone, open SubaruBridge → Use iPhone with your Pixel and enable Share with Pixel. Return here, choose Find iPhone companion and confirm normal Bluetooth pairing on both phones.\n\nDirections: enable Navigation directions below, then plan a destination and start guidance in the iPhone app.\n\nMusic: enable Music controls, choose iPhone media and start Taurus or another iPhone player.\n\nSound and calls use the iPhone's normal Subaru pairing. Simultaneous iPhone audio and Pixel STARLINK still needs a parked test. iPhone-wide notifications and call alerts are not relayed in this build.")
                 .setPositiveButton("Done",null).show());
@@ -122,4 +132,5 @@ public final class IntegrationsActivity extends Activity {
     }
     @Override public void onResume(){super.onResume();BridgeNotificationListener.refresh();if(access!=null)access.setText(integrations.hasAccess()?"Android notification access is enabled":"Android notification access is off. iPhone media has a separate Bluetooth authorization.");handler.post(refreshMusic);}
     @Override public void onPause(){handler.removeCallbacks(refreshMusic);super.onPause();}
+    @Override public void onSaveInstanceState(Bundle state){state.putBoolean("iphoneDetails",showDetails);super.onSaveInstanceState(state);}
 }

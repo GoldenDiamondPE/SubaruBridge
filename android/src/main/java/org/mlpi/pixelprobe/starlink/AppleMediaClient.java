@@ -21,7 +21,7 @@ final class AppleMediaClient {
     static final UUID SNAPSHOT=UUID.fromString("a3d5c1a1-24df-4a38-8c29-893c62137ef0");
     private static AppleMediaClient instance;
     static synchronized AppleMediaClient get(Context context){if(instance==null)instance=new AppleMediaClient(context.getApplicationContext());return instance;}
-    static synchronized void stopIfStarted(){if(instance!=null)instance.handler.post(()->{instance.selected=null;instance.close("iPhone connection paused with the car service");});}
+    static synchronized void stopIfStarted(){if(instance!=null)instance.handler.post(()->{instance.selected=null;instance.close("iPhone connection paused with the car service",IPhoneLinkHealth.Stage.PAUSED);});}
     static void resumeIfConfigured(Context context){PhoneIntegrations phone=PhoneIntegrations.get(context);if(!phone.prefs().getBoolean("iphoneReconnect",false)||!wantsData(phone))return;String address=phone.prefs().getString("iphoneAddress","");if(!BluetoothAdapter.checkBluetoothAddress(address))return;try{BluetoothManager manager=context.getSystemService(BluetoothManager.class);if(manager!=null&&manager.getAdapter()!=null)get(context).connect(manager.getAdapter().getRemoteDevice(address));}catch(SecurityException|IllegalArgumentException ignored){}}
     private static boolean wantsData(PhoneIntegrations phone){return phone.enabled("navigation")||(phone.enabled("music")&&phone.prefs().getString("musicSource","android").equals("iphone"));}
     private final Context context;
@@ -29,6 +29,7 @@ final class AppleMediaClient {
     private final Object timeouts=new Object();
     private final AppleMediaState media=new AppleMediaState();
     private final CompanionState companion=new CompanionState();
+    private final IPhoneLinkHealth health=new IPhoneLinkHealth();
     private final ArrayDeque<Operation> queue=new ArrayDeque<>();
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic remote,relay,attributeValue;
@@ -57,11 +58,32 @@ final class AppleMediaClient {
         out.put("companionServiceFound",companionDiscovered);out.put("mediaServiceFound",mediaDiscovered);
         out.put("companionReady",companion()!=null);out.put("lastOperation",lastOperation);
         out.put("lastFailedOperation",lastFailedOperation);out.put("lastFailedGattStatus",lastFailedGattStatus);
+        out.put("connectionHealth",healthSnapshot(true));
         return out;
     }
-    void disconnect(){handler.post(()->{selected=null;PhoneIntegrations.get(context).prefs().edit().putBoolean("iphoneReconnect",false).apply();close("iPhone is disconnected");});}
+    Map<String,Object> healthSnapshot(boolean timeline){
+        Map<String,Object> value=health.snapshot(timeline);long now=SystemClock.elapsedRealtime();
+        value.put("companionAgeMs",companion.ageMs(now));value.put("companionReady",companion.snapshot(now)!=null);
+        value.put("mediaReady",snapshot()!=null);value.put("acceptedUpdates",updates);value.put("rejectedUpdates",rejected);
+        return value;
+    }
+    String inspection(){
+        long age=companion.ageMs(SystemClock.elapsedRealtime());
+        return "Connection: "+health.snapshot(false).get("stage")+"\nDirections/status: "+(age<0?"not received":(companion()!=null?"fresh":"expired")+" · last read "+age/1000+"s ago")
+            +"\nMusic: "+(snapshot()!=null?"ready":"not ready")+"\nCompanion service: "+(companionDiscovered?"found":"not found")
+            +"\nMedia service: "+(mediaDiscovered?"found":"not found")+"\nUpdates accepted: "+updates+" · rejected: "+rejected
+            +"\nLast operation: "+lastOperation+"\nLast failure: "+lastFailedOperation+(lastFailedGattStatus<0?"":" · GATT "+lastFailedGattStatus)
+            +"\n\nRecent connection events (newest "+IPhoneLinkHealth.LIMIT+")"+health.timeline()
+            +"\n\nMetadata only. No device names, addresses, route text or track details. Export a private report from Tools to save this timeline.";
+    }
+    private void observe(IPhoneLinkHealth.Stage stage,String operation,int result){health.event(stage,operation,result,SystemClock.elapsedRealtime());}
+    void disconnect(){handler.post(()->{selected=null;PhoneIntegrations.get(context).prefs().edit().putBoolean("iphoneReconnect",false).apply();close("iPhone is disconnected",IPhoneLinkHealth.Stage.DISCONNECTED);});}
     static synchronized void settingsChanged(){if(instance!=null)instance.handler.post(()->{BluetoothDevice device=instance.selected;if(device!=null){instance.reconnectAttempts=0;instance.connectSession(device);}});}
     private void close(String message) {
+        close(message,IPhoneLinkHealth.Stage.FAILED);
+    }
+    private void close(String message,IPhoneLinkHealth.Stage stage) {
+        observe(stage,lastOperation,stage==IPhoneLinkHealth.Stage.FAILED?-1:lastGattStatus);
         handler.removeCallbacksAndMessages(timeouts);queue.clear();inFlight=null;media.clear();companion.clear();remote=null;relay=null;attributeValue=null;Arrays.fill(attributeVersions,0);mediaAvailable=false;mediaNote="";serviceNote="";discoveryComplete=false;
         BluetoothGatt old=gatt;gatt=null;status=message;
         if(old!=null){try{old.disconnect();}catch(SecurityException ignored){}try{old.close();}catch(SecurityException ignored){}}
@@ -72,20 +94,22 @@ final class AppleMediaClient {
     private void connectSession(BluetoothDevice device) {
         // All callers already run on the main handler. Posting again can put
         // this work behind a newer Disconnect and resurrect a canceled session.
-            selected=device;close("Preparing iPhone data");updates=0;rejected=0;lastGattStatus=-1;remoteProperties=-1;entityProperties=-1;
+            health.begin(SystemClock.elapsedRealtime());lastOperation="none";lastGattStatus=-1;selected=device;close("Preparing iPhone data",IPhoneLinkHealth.Stage.PREPARING);updates=0;rejected=0;remoteProperties=-1;entityProperties=-1;
             companionDiscovered=false;mediaDiscovered=false;lastOperation="pairing";
             try {
                 if(Build.VERSION.SDK_INT>=31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){close("Allow Nearby devices on the SubaruBridge home screen first");return;}
                 if(device==null){close("Choose your iPhone first");return;}
-                if(!wantsData(PhoneIntegrations.get(context))){close("iPhone sharing paused · enable navigation or iPhone music to reconnect");return;}
+                if(!wantsData(PhoneIntegrations.get(context))){close("iPhone sharing paused · enable navigation or iPhone music to reconnect",IPhoneLinkHealth.Stage.PAUSED);return;}
                 if(device.getBondState()!=BluetoothDevice.BOND_BONDED){
                     status="Confirm normal Bluetooth pairing on both phones";
+                    observe(IPhoneLinkHealth.Stage.PAIRING,"none",-1);
                     if(device.getBondState()==BluetoothDevice.BOND_NONE&&!device.createBond()){close("Bluetooth pairing could not start");return;}
                     awaitBond(device,SystemClock.elapsedRealtime()+30000);return;
                 }
                 if(!StarlinkService.running()){close("Resume the car connection on Home before connecting iPhone media");return;}
                 PhoneIntegrations.get(context).prefs().edit().putString("iphoneAddress",device.getAddress()).putBoolean("iphoneReconnect",true).apply();
                 media.begin();status="Connecting to the paired iPhone over Bluetooth LE";
+                observe(IPhoneLinkHealth.Stage.CONNECTING,"none",-1);
                 gatt=device.connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE);
                 if(gatt==null){close("iPhone Bluetooth LE connection could not start");return;}
                 BluetoothGatt expected=gatt;
@@ -143,11 +167,12 @@ final class AppleMediaClient {
     }
     private void pump() {
         if(gatt==null || inFlight!=null)return;
-        if(queue.isEmpty()){if(mediaAvailable)media.ready();status=relay!=null?(companion.snapshot(SystemClock.elapsedRealtime())!=null?"iPhone companion data received":"iPhone connected · waiting for companion data") : mediaAvailable?"iPhone media ready · start Taurus on iPhone":"iPhone connected · waiting for media service; start music";if(!mediaNote.isEmpty())status+=" · "+mediaNote;if(!serviceNote.isEmpty())status+=" · "+serviceNote;return;}
+        if(queue.isEmpty()){if(mediaAvailable)media.ready();observe(IPhoneLinkHealth.Stage.CONNECTED,"none",-1);status=relay!=null?(companion.snapshot(SystemClock.elapsedRealtime())!=null?"iPhone companion data received":"iPhone connected · waiting for companion data") : mediaAvailable?"iPhone media ready · start Taurus on iPhone":"iPhone connected · waiting for media service; start music";if(!mediaNote.isEmpty())status+=" · "+mediaNote;if(!serviceNote.isEmpty())status+=" · "+serviceNote;return;}
         Operation op=queue.removeFirst();
         if(!op.valid()){status="iPhone control canceled because the source, access or session changed";pump();return;}
         inFlight=op;
         lastOperation=op.label();
+        observe(IPhoneLinkHealth.Stage.EXCHANGING,lastOperation,-1);
         try{if(!op.start()){if(op.isServiceChanged()){complete(gatt,op.descriptor,BluetoothGatt.GATT_FAILURE);return;}close("iPhone "+op.label()+" could not start. Reconnect to try again.");return;}}
         catch(SecurityException denied){close("iPhone media permission was revoked");return;}
         catch(RuntimeException unavailable){close("iPhone media operation failed locally. No control was retried.");return;}
@@ -166,6 +191,7 @@ final class AppleMediaClient {
     private void discovered(BluetoothGatt peer,int code) {
         if(peer!=gatt)return;
         lastGattStatus=code;
+        observe(IPhoneLinkHealth.Stage.DISCOVERING,"none",code);
         if(code!=BluetoothGatt.GATT_SUCCESS){close("iPhone service discovery failed (GATT "+code+")");return;}
         try {
             BluetoothGattService generic=gatt.getService(GATT_SERVICE);
@@ -205,6 +231,7 @@ final class AppleMediaClient {
     private void complete(BluetoothGatt peer,Object item,int code) {
         if(peer!=gatt || inFlight==null || inFlight.read || (inFlight.characteristic!=item && inFlight.descriptor!=item))return;
         lastGattStatus=code;
+        observe(IPhoneLinkHealth.Stage.EXCHANGING,inFlight.label(),code);
         if(code!=BluetoothGatt.GATT_SUCCESS){lastFailedOperation=inFlight.label();lastFailedGattStatus=code;}
         if(code!=BluetoothGatt.GATT_SUCCESS&&inFlight.isServiceChanged()){
             // Android also supplies onServiceChanged. A rejected optional indication
@@ -241,13 +268,20 @@ final class AppleMediaClient {
     private void scheduleCompanionRead(BluetoothGatt expected){handler.postDelayed(()->{if(gatt==expected&&relay!=null){readCompanion();scheduleCompanionRead(expected);}},timeouts,10000);}
     private void readCompanion(){
         if(relay==null||gatt==null||!PhoneIntegrations.get(context).enabled("navigation"))return;
-        if(inFlight!=null&&inFlight.read)return;
-        for(Operation op:queue)if(op.read)return;
-        if(queue.size()<16){queue.add(new Operation(relay));pump();}
+        if(enqueueCompanionRead())pump();
+    }
+    private boolean enqueueCompanionRead(){
+        if(relay==null)return false;
+        if(inFlight!=null&&inFlight.read&&inFlight.characteristic==relay)return false;
+        for(Operation op:queue)if(op.read&&op.characteristic==relay)return false;
+        // Optional extended music reads must not suppress or sit ahead of directions.
+        if(queue.size()>=16)return false;
+        queue.addFirst(new Operation(relay));return true;
     }
     private void readComplete(BluetoothGatt peer,BluetoothGattCharacteristic characteristic,byte[] data,int code){
         if(peer!=gatt||inFlight==null||!inFlight.read||inFlight.characteristic!=characteristic)return;
         lastGattStatus=code;if(code!=BluetoothGatt.GATT_SUCCESS){lastFailedOperation=inFlight.label();lastFailedGattStatus=code;}
+        observe(IPhoneLinkHealth.Stage.EXCHANGING,inFlight.label(),code);
         if(inFlight.lookupKey>=0){
             Operation op=inFlight;
             try{if(code==BluetoothGatt.GATT_SUCCESS&&op.valid()){media.update(AppleMediaCodec.extended(op.lookupKey/4,op.lookupKey%4,data),SystemClock.elapsedRealtime());updates++;}else rejected++;}
@@ -259,6 +293,7 @@ final class AppleMediaClient {
         inFlight=null;pump();
     }
     private void rediscover(){
+        observe(IPhoneLinkHealth.Stage.DISCOVERING,"service-change",-1);
         // Recreate the GATT client so old callbacks/queued controls cannot enter the new session.
         BluetoothDevice device=selected;if(device!=null)connectSession(device);
     }
@@ -268,14 +303,15 @@ final class AppleMediaClient {
             if(peer!=gatt)return;
             lastGattStatus=code;
             if(code!=BluetoothGatt.GATT_SUCCESS || state==BluetoothProfile.STATE_DISCONNECTED){
-                BluetoothDevice retry=selected;close("iPhone disconnected (GATT "+code+")");
+                BluetoothDevice retry=selected;close("iPhone disconnected (GATT "+code+")",IPhoneLinkHealth.Stage.DISCONNECTED);
                 if(retry!=null&&StarlinkService.running()&&PhoneIntegrations.get(context).prefs().getBoolean("iphoneReconnect",false)&&canReconnect(reconnectAttempts)){
                     long delay=Math.min(30000,1000L<<Math.min(reconnectAttempts++,5));status="iPhone disconnected · reconnecting automatically";
+                    observe(IPhoneLinkHealth.Stage.RETRYING,"none",code);
                     handler.postDelayed(()->{if(selected==retry&&StarlinkService.running())connectSession(retry);},timeouts,delay);
                 }else if(retry!=null&&!canReconnect(reconnectAttempts)){status="iPhone reconnect limit reached · reconnect from Apps & integrations";
                 }return;
             }
-            if(state==BluetoothProfile.STATE_CONNECTED)try{status="Discovering iPhone media";if(!peer.discoverServices())close("iPhone service discovery could not start");}catch(SecurityException denied){close("iPhone media permission was revoked");}
+            if(state==BluetoothProfile.STATE_CONNECTED)try{status="Discovering iPhone media";observe(IPhoneLinkHealth.Stage.DISCOVERING,"none",code);if(!peer.discoverServices())close("iPhone service discovery could not start");}catch(SecurityException denied){close("iPhone media permission was revoked");}
         });}
         @Override public void onServicesDiscovered(BluetoothGatt peer,int code){handler.post(()->discovered(peer,code));}
         @Override public void onServiceChanged(BluetoothGatt peer){handler.post(()->{if(peer==gatt)rediscover();});}

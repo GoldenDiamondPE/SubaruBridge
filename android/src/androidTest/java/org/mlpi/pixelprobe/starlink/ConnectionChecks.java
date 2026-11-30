@@ -94,7 +94,7 @@ final class ConnectionChecks {
         try{
             context.stopService(new Intent(context,StarlinkService.class));until(()->!StarlinkService.running(),"Existing listener did not stop");
             prefs.edit().putBoolean("automatic",false).putBoolean("pausedByUser",false).commit();StarlinkService.testBackend=backend;
-            screen[0]=instrumentation.startActivitySync(new Intent(context,StarlinkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            screen[0]=instrumentation.startActivitySync(new Intent(context,StarlinkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
             instrumentation.runOnMainSync(()->context.startForegroundService(new Intent(context,StarlinkService.class)));
             until(()->StarlinkService.state().startsWith("Ready:"),"Foreground listener retry failed");instrumentation.runOnMainSync(screen[0]::finish);screen[0]=null;
             backend.available=CarLinkLoop.Availability.BLUETOOTH_OFF;backend.last.close();until(()->StarlinkService.state().startsWith("Waiting:"),"Background Bluetooth loss stopped service");
@@ -104,7 +104,7 @@ final class ConnectionChecks {
             until(()->StarlinkService.state().startsWith("Ready:"),"Service did not recover after peer ended");
             instrumentation.runOnMainSync(()->context.startService(new Intent(context,StarlinkService.class).setAction("STOP")));
             until(()->!StarlinkService.running()&&backend.last.closed,"Pause did not release service resources");check(StarlinkService.pausedByUser(context),"Notification pause not saved");
-            prefs.edit().putBoolean("automatic",true).commit();screen[0]=instrumentation.startActivitySync(new Intent(context,StarlinkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            prefs.edit().putBoolean("automatic",true).commit();screen[0]=instrumentation.startActivitySync(new Intent(context,StarlinkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
             Thread.sleep(400);check(!StarlinkService.running(),"Reopening ignored explicit pause");
             instrumentation.runOnMainSync(()->screen[0].findViewById(org.mlpi.pixelprobe.R.id.phone_primary_action).performClick());
             until(()->StarlinkService.running()&&StarlinkService.state().startsWith("Ready:"),"Explicit resume failed");check(!StarlinkService.pausedByUser(context),"Resume did not clear pause");
@@ -128,7 +128,7 @@ final class ConnectionChecks {
             context.stopService(new Intent(context,StarlinkService.class));until(()->!StarlinkService.running(),"Fixture service did not stop");StarlinkService.testBackend=null;
             SharedPreferences.Editor restore=prefs.edit().clear();for(Map.Entry<String,?> entry:original.entrySet()){Object value=entry.getValue();if(value instanceof Boolean)restore.putBoolean(entry.getKey(),(Boolean)value);else if(value instanceof String)restore.putString(entry.getKey(),(String)value);else if(value instanceof Long)restore.putLong(entry.getKey(),(Long)value);else if(value instanceof Integer)restore.putInt(entry.getKey(),(Integer)value);}restore.commit();
             if(wasRunning&&!StarlinkService.pausedByUser(context)){
-                Activity activity=instrumentation.startActivitySync(new Intent(context,StarlinkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));instrumentation.runOnMainSync(()->{context.startForegroundService(new Intent(context,StarlinkService.class));activity.finish();});
+                Activity activity=instrumentation.startActivitySync(new Intent(context,StarlinkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));instrumentation.runOnMainSync(()->{context.startForegroundService(new Intent(context,StarlinkService.class));activity.finish();});
             }
         }
     }

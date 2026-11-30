@@ -18,6 +18,7 @@ final class DeviceHealth {
         values.put("androidApi",Build.VERSION.SDK_INT);values.put("connection",StarlinkService.state());
         values.put("enabledOlderAppCopies",LegacyApps.enabledCount(context));
         values.put("transport",LinkDiagnostics.snapshot());
+        values.put("iPhoneLink",AppleMediaClient.get(context).healthSnapshot(false));
         values.put("notificationPermission",Build.VERSION.SDK_INT<33||context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED);
         values.put("nearbyPermission",Build.VERSION.SDK_INT<31||context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED);
         try {

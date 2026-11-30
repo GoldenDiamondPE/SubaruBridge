@@ -10,8 +10,10 @@ iPhone companion and the Android STARLINK app. The Pixel remains the car's data
 connection. Neither phone needs a computer during normal operation. Physical
 phone pairing, Taurus playback and simultaneous car audio still require testing.
 
-The current 0.62 candidate includes this connection plus recovery, disconnect
-ordering, location-age and diagnostic fixes. Start with the
+The iOS 0.62 candidate includes this connection plus recovery and diagnostic
+fixes. Android 0.63 adds a live connection inspector and prioritizes directions
+reads over optional music metadata, alongside the 0.62 disconnect-ordering and
+location-age fixes. Start with the
 [directions/battery bench](iphone-media-testing.md#062-recovery-candidate) before
 enabling optional iPhone music. Physical pairing remains unverified.
 

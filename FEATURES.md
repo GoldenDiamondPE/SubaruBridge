@@ -14,6 +14,7 @@ is evidence that the independent app works on the Subaru.
 | Android music | Generic MediaSession provider selection, advertised controls, toggle-only support, session-bound forms, metadata/timing | Real music apps and audio routing; streaming-provider capabilities vary |
 | iPhone / Taurus music | Experimental Android AMS client, optional extended track reads, shared Rust decoder, separate source choice and bounded reconnect | Real iPhone pairing, service exposure, Taurus metadata/controls and car coexistence |
 | iPhone companion | Native unified workspace and Garage; opt-in encrypted BLE route/battery service; Android system discovery, shared strict snapshot model and expiry | Physical encrypted pairing, background/lock behavior and direct car transport |
+| iPhone connection inspector | Android 0.63 expandable channel health, receive age, operation results and a bounded 40-event private timeline; compact summaries join opt-in recordings | Real iPhone discovery/authorization traces and physical reconnect verification; no packet capture or vehicle telemetry |
 | Maps | Android notification directions; iPhone SubaruBridge-owned Apple Maps guidance, full Maps URL destination input and text-only route relay | Real phone navigation and head-unit rendering; no embedded live maps or interception of another iPhone app's running directions |
 | Calls / messages | Android dialer/composer, confirmed notification replies; native iOS prompts/composer | No arbitrary inbox read or call-audio interception; normal factory hands-free testing |
 | Notifications | Android opt-in bounded memory feed; iOS app-owned local notifications | iPhone-wide relay requires separate authorized accessory research |
@@ -26,7 +27,7 @@ is evidence that the independent app works on the Subaru.
 | Data ownership | Complete ZIP/optional encrypted SBBK backups with receipts, native conflict review, tested v1 storage migration, legacy JSON, CSV and printable HTML | Future platform adapter, CSV/GPX import and additional schema migrations |
 | Themes / app SDK | Editable original dashboard configuration/templates | Versioned sandboxed packages, permissions and richer simulator |
 | Media skins / virtual CDs | Planned on the common provider model | Provider APIs, content rights, actual rendering and verified parked restrictions |
-| OBD-II / black box | Optional read-only design | Additional compatible hardware and platform permission/storage tests |
+| OBD-II / black box | Bounded local phone/transport recording and iPhone connection-health summaries; optional read-only vehicle telemetry design | Compatible OBD-II hardware, verified telemetry sources and platform permission/storage tests |
 | MirrorLink / Pi / scrcpy | Earlier development copies preserved | Certification and descriptor acceptance remain unresolved; separate experiment |
 | CarPlay | Research only | Receiver hardware, licensing/authentication and verified display path |
 
@@ -47,13 +48,13 @@ verification remains distinct from the component and simulator checks.
 | Attachments and backups | Implemented on Android 0.58 with transaction, corruption, stale-review, migration and encryption tests; iOS implementation deferred |
 | Automatic trips | Explicit location/background permission, vehicle selection, battery-efficient GPS, route/parking storage and GPX; platform and device checks |
 | Read-only diagnostics | Optional supported OBD-II hardware, verified PID support, DTC/readiness history and gauges; no ECU writes or code clearing |
-| Black box | Bounded local telemetry/connection timeline, retention, redaction and export; verified data sources and privacy controls |
+| Black box | Phone/transport recordings and iPhone connection-health summaries implemented; extend only with verified telemetry sources, retention and privacy controls |
 | Head-unit dashboard | Ownership widgets, media apps, notification grouping and static fallbacks; independent car render/touch/reconnect evidence |
 | Media expansion | Provider capability model, queues, virtual CDs, skins, radio/self-hosted sources and listening history; official APIs, rights and parked-state limits |
 | Screensavers and wheel shortcuts | Idle/static clock designs and event inspector first; verified rendering/input and a trusted parked signal for animations |
 | App ecosystem | Versioned manifests, restricted permissions, original examples and simulator; compatible distribution on both mobile platforms |
 | Native platform integration | Signed iOS Garage checks, Android/iOS widgets and automation; platform-specific APIs and signed device testing |
-| Protocol tools | Capture import/redaction, decoded inspector, replay and simulator failure cases; synthetic tests before any hardware verification |
+| Protocol tools | App-owned iPhone connection event inspector implemented; capture import/redaction, packet decoding and replay remain future work |
 
 This is an incremental development backlog. A planned system is not described as
 implemented merely because a placeholder, model or simulator exists.

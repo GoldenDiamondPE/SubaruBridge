@@ -25,3 +25,18 @@ class SimulatorRuntime(unittest.TestCase):
         data['runtimes'][1]['isAvailable'] = False
         with self.assertRaises(ValueError):
             runtime.select(data, '18.5')
+
+    def test_device_specific_variant_does_not_hide_general_runtime(self):
+        phone='com.apple.CoreSimulator.SimDeviceType.iPhone-15-Plus'
+        data=self.fixture('27.2','27.2')
+        data['runtimes'][0].update(identifier='com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4',supportedDeviceTypes=[{'identifier':'com.apple.CoreSimulator.SimDeviceType.iPhone-Duo'}])
+        data['runtimes'][1]['supportedDeviceTypes']=[{'identifier':phone}]
+        self.assertEqual(runtime.select(data,'27.2',phone),'com.apple.CoreSimulator.SimRuntime.iOS-27-2')
+
+    def test_older_compatible_device_runtime_is_allowed(self):
+        data=self.fixture('27.0','27.2')
+        data['runtimes'][0]['supportedDeviceTypes']=[{'identifier':'phone'}]
+        data['runtimes'][1]['supportedDeviceTypes']=[{'identifier':'other'}]
+        self.assertTrue(runtime.select(data,'27.2','phone').endswith('27-0'))
+        with self.assertRaises(ValueError):
+            runtime.select(data,'27.2','missing')

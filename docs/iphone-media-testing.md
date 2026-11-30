@@ -5,6 +5,23 @@ title: iPhone media test
 
 # Test Taurus through the Pixel
 
+## 0.63 connection inspector
+
+On Android open **Apps & integrations → Show iPhone connection details**. This
+shows companion freshness/receive age, music readiness, discovered services,
+update counts, the last failed operation and the latest 40 app connection events.
+The timeline rotates in memory and is lost on process restart. Save it using
+**Tools → Export private report** after a failure. Entries identify an attempt,
+relative time, stage, public operation label and GATT result; they contain no
+phone names/addresses, raw attributes, route text or track metadata.
+
+For longer observation, start **Record & diagnose → Start recording**. The existing
+five-second phone samples now include compact iPhone health summaries, without
+duplicating the whole 40-event timeline into every sample. Existing ten-minute,
+one-MiB and twelve-recording limits still apply. This does not capture every
+Bluetooth packet or establish physical pairing success. Android 0.63 retains the
+same route/battery wire format as iOS 0.62.
+
 ## 0.62 recovery candidate
 
 Start with directions/battery only so optional Apple Media Service access can be

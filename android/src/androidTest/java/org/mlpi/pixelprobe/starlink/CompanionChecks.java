@@ -11,6 +11,7 @@ final class CompanionChecks {
     static void run(Context context,Bundle result)throws Exception{
         byte[] packet=("{\"schema\":1,\"sequence\":1,\"battery\":86,\"charging\":true,\"route\":{\"destination\":\"Synthetic library\",\"instruction\":\"<turn & left>\",\"distanceMeters\":2500,\"etaSeconds\":360,\"guidance\":true,\"ageSeconds\":2}}").getBytes(StandardCharsets.UTF_8);
         CompanionState state=new CompanionState();check(state.update(packet,1000),"Initial companion frame rejected");
+        check(state.ageMs(6000)==5000&&state.ageMs(999)==-1,"Inspector received-age measurement was incorrect");
         check(!state.update(packet,2000),"Replayed frame renewed companion state");
         JSONObject copy=state.snapshot(2000);check(copy.getJSONObject("route").getString("destination").equals("Synthetic library"),"Route decode failed");copy.put("battery",1);check(state.snapshot(2000).getInt("battery")==86,"External view changed live state");
         check(state.snapshot(6000).getJSONObject("route").getLong("ageSeconds")==7,"Location sample age froze between Bluetooth reads");
@@ -22,6 +23,7 @@ final class CompanionChecks {
         state.clear();check(state.snapshot(2000)==null,"Disconnect retained route content");
         failureIsolation(context,packet);
         disconnectOrdering(context);
+        healthAndReadPriority(context);
         AppleMediaClient client=AppleMediaClient.get(context);Field field=AppleMediaClient.class.getDeclaredField("companion");field.setAccessible(true);CompanionState live=(CompanionState)field.get(client);
         PhoneIntegrations phone=PhoneIntegrations.get(context);boolean enabled=phone.enabled("navigation");boolean had=phone.prefs().contains("navigation");
         try{
@@ -33,9 +35,43 @@ final class CompanionChecks {
             live.update(preview,SystemClock.elapsedRealtime());java.nio.file.Files.write(new java.io.File(context.getCacheDir(),"companion061-navigation.html").toPath(),apps.page("navigation").getBytes(StandardCharsets.UTF_8));
             phone.prefs().edit().putBoolean("navigation",false).commit();check(!apps.page("navigation").contains("Synthetic library"),"Disabled navigation leaked route text");
         }finally{live.clear();if(had)phone.prefs().edit().putBoolean("navigation",enabled).commit();else phone.prefs().edit().remove("navigation").commit();}
-        result.putString("companion","PASS: shared Rust/JNI snapshot, replay/expiry, advancing location age, copy isolation, optional GATT failure isolation, operation diagnostics, bounded reconnect, disconnect ordering, clear-on-disconnect, escaped route card, disabled sharing and GET-only auto refresh. Bluetooth/iPhone hardware remains unverified.");
+        result.putString("companion","PASS: shared Rust/JNI snapshot, replay/expiry, advancing location age, copy isolation, GATT failure isolation, bounded private inspector, read priority/deduplication/queue cap, reconnect/disconnect ordering, escaped route card and GET-only auto refresh. Bluetooth/iPhone hardware remains unverified.");
     }
     private static Field field(String name)throws Exception{Field f=AppleMediaClient.class.getDeclaredField(name);f.setAccessible(true);return f;}
+    @SuppressWarnings("unchecked") private static void healthAndReadPriority(Context context)throws Exception{
+        IPhoneLinkHealth health=new IPhoneLinkHealth();health.begin(1000);
+        health.event(IPhoneLinkHealth.Stage.EXCHANGING,"companion-read",0,1500);
+        for(int n=0;n<IPhoneLinkHealth.LIMIT+5;n++)health.event(IPhoneLinkHealth.Stage.EXCHANGING,"Private track and peer address",6,2000+n);
+        java.util.Map<String,Object> report=health.snapshot(true);
+        java.util.List<java.util.Map<String,Object>> events=(java.util.List<java.util.Map<String,Object>>)report.get("recentEvents");
+        check(events.size()==IPhoneLinkHealth.LIMIT&&(Long)report.get("rotatedEvents")>0,"Connection event history is unbounded");
+        check(!new JSONObject(report).toString().contains("Private track"),"Unapproved operation text entered diagnostics");
+        events.get(0).put("operation","External mutation");check(!new JSONObject(health.snapshot(true)).toString().contains("External mutation"),"Inspector snapshot changed live event history");
+        check(!health.snapshot(false).containsKey("recentEvents"),"Periodic recording summary repeated full event history");
+        CompanionState freshness=new CompanionState();check(freshness.ageMs(1000)==-1,"Missing companion showed a receive age");
+        java.util.concurrent.FutureTask<Void> task=new java.util.concurrent.FutureTask<>(()->{
+            java.lang.reflect.Constructor<AppleMediaClient> constructor=AppleMediaClient.class.getDeclaredConstructor(Context.class);constructor.setAccessible(true);
+            AppleMediaClient client=constructor.newInstance(context);
+            android.bluetooth.BluetoothGattCharacteristic relay=new android.bluetooth.BluetoothGattCharacteristic(AppleMediaClient.SNAPSHOT,18,0);
+            android.bluetooth.BluetoothGattCharacteristic attribute=new android.bluetooth.BluetoothGattCharacteristic(java.util.UUID.fromString("c6b2f38c-23ab-46d8-a6ab-a3a870bbd5d7"),10,0);
+            field("relay").set(client,relay);
+            Class<?> type=Class.forName(AppleMediaClient.class.getName()+"$Operation");
+            java.lang.reflect.Constructor<?> read=type.getDeclaredConstructor(AppleMediaClient.class,android.bluetooth.BluetoothGattCharacteristic.class);read.setAccessible(true);
+            Object mediaRead=read.newInstance(client,attribute);field("inFlight").set(client,mediaRead);
+            java.util.ArrayDeque<Object> queue=(java.util.ArrayDeque<Object>)field("queue").get(client);queue.add(mediaRead);
+            java.lang.reflect.Method enqueue=AppleMediaClient.class.getDeclaredMethod("enqueueCompanionRead");enqueue.setAccessible(true);
+            check((Boolean)enqueue.invoke(client),"Optional in-flight music read starved the companion refresh");
+            Field characteristic=type.getDeclaredField("characteristic");characteristic.setAccessible(true);
+            check(characteristic.get(queue.peekFirst())==relay,"Companion refresh sat behind optional music reads");
+            check(!(Boolean)enqueue.invoke(client)&&queue.size()==2,"Repeated invalidations queued duplicate companion reads");
+            queue.clear();field("inFlight").set(client,read.newInstance(client,relay));check(!(Boolean)enqueue.invoke(client),"An active companion read was duplicated");
+            field("inFlight").set(client,null);for(int n=0;n<16;n++)queue.add(mediaRead);
+            check(!(Boolean)enqueue.invoke(client)&&queue.size()==16,"Companion priority exceeded the operation queue cap");
+            check(client.inspection().contains("Recent connection events")&&client.healthSnapshot(true).containsKey("companionAgeMs"),"Inspector omitted channel health");
+            return null;
+        });
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(task);task.get(5,java.util.concurrent.TimeUnit.SECONDS);
+    }
     private static void disconnectOrdering(Context context)throws Exception{
         java.lang.reflect.Constructor<AppleMediaClient> constructor=AppleMediaClient.class.getDeclaredConstructor(Context.class);constructor.setAccessible(true);
         AppleMediaClient client=constructor.newInstance(context);
@@ -66,6 +102,7 @@ final class CompanionChecks {
             complete.invoke(client,null,descriptor,6);
             check(data.snapshot(SystemClock.elapsedRealtime())!=null&&music.snapshot(0)!=null,"Optional Service Changed rejection cleared independent phone data");
             check(client.diagnostics().get("lastFailedOperation").equals("service-changed-subscribe")&&client.diagnostics().get("lastFailedGattStatus").equals(6),"GATT failure lost its operation or result");
+            check(!new JSONObject(client.diagnostics()).toString().contains("Synthetic library"),"Inspector/report diagnostics exposed companion route text");
             android.bluetooth.BluetoothGattCharacteristic relay=new android.bluetooth.BluetoothGattCharacteristic(AppleMediaClient.SNAPSHOT,18,0);field("relay").set(client,relay);
             android.bluetooth.BluetoothGattCharacteristic remote=new android.bluetooth.BluetoothGattCharacteristic(AppleMediaClient.REMOTE,24,0);
             android.bluetooth.BluetoothGattDescriptor mediaDescriptor=new android.bluetooth.BluetoothGattDescriptor(descriptor.getUuid(),16);remote.addDescriptor(mediaDescriptor);

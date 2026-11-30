@@ -8,6 +8,7 @@ final class CompanionState {
     private static native byte[] nativeDecode(byte[] data);
     private JSONObject value;private long sequence=-1,received;
     synchronized void clear(){value=null;sequence=-1;received=0;}
+    synchronized long ageMs(long now){return value==null||now<received?-1:now-received;}
     synchronized boolean update(byte[] data,long now)throws Exception{
         byte[] normalized=nativeDecode(data);if(normalized==null)throw new IOException("Companion snapshot unavailable");
         JSONObject response=new JSONObject(new String(normalized,StandardCharsets.UTF_8));

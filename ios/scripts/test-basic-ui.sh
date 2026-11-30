@@ -5,11 +5,27 @@ mkdir -p build
 swift scripts/render-icon.swift App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 ARCHS="$(uname -m)" bash scripts/build-rust-core.sh iphonesimulator
 xcrun simctl list runtimes -j > build/runtimes.json
-if [ ! -f build/unified-ui-device ]; then
-  runtime=$(python3 scripts/select-simulator-runtime.py build/runtimes.json "$(xcrun --sdk iphonesimulator --show-sdk-version)")
-  xcrun simctl create 'SubaruBridge Unified QA' com.apple.CoreSimulator.SimDeviceType.iPhone-15-Plus "$runtime" > build/unified-ui-device
+device_type=com.apple.CoreSimulator.SimDeviceType.iPhone-15-Plus
+runtime=$(python3 scripts/select-simulator-runtime.py build/runtimes.json "$(xcrun --sdk iphonesimulator --show-sdk-version)" "$device_type")
+device=""
+if [ -s build/unified-ui-device ]; then
+  device=$(python3 - "$(cat build/unified-ui-device)" "$runtime" <<'PY'
+import json,subprocess,sys
+devices=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','-j']))
+for runtime,group in devices['devices'].items():
+    for device in group:
+        if device['udid'] == sys.argv[1]:
+            assert device['name']=='SubaruBridge Unified QA', 'Refusing to replace an unrelated simulator pointer'
+            if runtime == sys.argv[2] and device.get('isAvailable'):
+                print(device['udid'])
+PY
+  )
 fi
-device=$(cat build/unified-ui-device)
+if [ -z "$device" ]; then
+  # Only save a successful create. Retain any prior QA device for inspection.
+  device=$(xcrun simctl create 'SubaruBridge Unified QA' "$device_type" "$runtime")
+  printf '%s\n' "$device" > build/unified-ui-device
+fi
 xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
 python3 - "$device" <<'PY'

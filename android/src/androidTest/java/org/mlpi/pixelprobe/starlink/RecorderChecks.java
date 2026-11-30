@@ -71,6 +71,8 @@ final class RecorderChecks {
                 JSONObject event=new JSONObject(line);if(originRun.equals(event.optString("run")))sourceLabeled|="selfcheck".equals(event.optString("source"));
             }
             check(sourceLabeled,"Phone check was not distinguished from car transport");
+            Map<?,?> iPhoneHealth=(Map<?,?>)DeviceHealth.snapshot(context).get("iPhoneLink");
+            check(iPhoneHealth.containsKey("companionAgeMs")&&!iPhoneHealth.containsKey("recentEvents"),"Recorder omitted iPhone health or repeated the complete in-memory timeline");
             android.app.Activity activity=instrumentation.startActivitySync(new android.content.Intent(context,DeveloperActivity.class)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             instrumentation.runOnMainSync(()->{

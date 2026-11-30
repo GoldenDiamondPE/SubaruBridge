@@ -32,6 +32,11 @@ It also corrects stale player flags and message-reply expiry. See
 [candidate verification](docs/verification.md) and the
 [phone bench procedure](docs/iphone-media-testing.md#062-recovery-candidate).
 
+Android 0.63 adds an on-device iPhone connection inspector and recording summaries,
+and gives directions refreshes priority over optional music reads. It retains the
+same companion protocol and can use iOS 0.62. See
+[inspector usage](docs/iphone-media-testing.md#063-connection-inspector).
+
 ## What is here
 
 - Original paired Bluetooth Classic RFCOMM listener; no root is needed for the app.
@@ -70,7 +75,7 @@ review, verified severe-service notes, offline specifications and fuel/mileage
 summaries. See [ownership release details](docs/ownership-058.md).
 Android 0.59 adds background connection recovery, saved Pause, independent
 loopback-port recovery and clearer phone screens. See [the update and parked-car
-test](docs/android-059.md). For matching 0.62 candidate builds, use [GitHub build downloads
+test](docs/android-059.md). For Android 0.63 and compatible iOS 0.62 candidate builds, use [GitHub build downloads
 and install directions](docs/artifacts.md). Older [GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases)
 are separate; check the version before installing.
 The [iPhone/Pixel guide](docs/iphone-pixel-subaru.md) separates experimental music

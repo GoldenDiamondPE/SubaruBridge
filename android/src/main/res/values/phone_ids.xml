@@ -75,4 +75,7 @@
     <item name="phone_export" type="id" />
     <item name="phone_diagnostics" type="id" />
     <item name="phone_pair" type="id" />
+    <item name="phone_iphone_status" type="id" />
+    <item name="phone_iphone_details_toggle" type="id" />
+    <item name="phone_iphone_details" type="id" />
 </resources>

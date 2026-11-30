@@ -41,7 +41,15 @@ public final class BridgeCoreSmoke extends Instrumentation {
                     check(screen.findViewById(org.mlpi.pixelprobe.R.id.phone_home)!=null,"Cold launch missing navigation");
                     screen.finish();
                 });
-                result.putString("ui","PASS: cold Activity launch and navigation");
+                Activity integrations=startActivitySync(new android.content.Intent(getTargetContext(),IntegrationsActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                runOnMainSync(()->{
+                    android.view.View toggle=integrations.findViewById(org.mlpi.pixelprobe.R.id.phone_iphone_details_toggle);
+                    android.widget.TextView details=integrations.findViewById(org.mlpi.pixelprobe.R.id.phone_iphone_details);
+                    check(toggle!=null&&details!=null&&details.getVisibility()==android.view.View.GONE,"Connection inspector controls missing or exposed by default");
+                    toggle.performClick();check(details.getVisibility()==android.view.View.VISIBLE&&details.getText().toString().contains("Recent connection events"),"Connection inspector did not expand");
+                    toggle.performClick();check(details.getVisibility()==android.view.View.GONE,"Connection inspector did not collapse");integrations.finish();
+                });
+                result.putString("ui","PASS: cold Activity launch, navigation and expandable iPhone connection inspector");
             }catch(Throwable error){result.putString("ui","FAIL: "+error);code=Activity.RESULT_CANCELED;}
         }
         if(code!=Activity.RESULT_OK)sendStatus(0,result);

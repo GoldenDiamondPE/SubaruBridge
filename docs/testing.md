@@ -5,6 +5,20 @@ title: Test and report results
 
 # Test and report results
 
+## Android iPhone connection inspector 0.63
+
+`BridgeCoreSmoke -e companionOnly true` exercises the shared decoder and bounded
+inspector model: retention, operation-label sanitization, independent snapshots,
+receive age, and companion-read priority/deduplication/queue limits. Full native
+tests also check recorder summaries and real Activity expand/collapse controls.
+Use the [phone bench](iphone-media-testing.md#063-connection-inspector) to verify
+actual discovery, pairing, data reads and optional music authorization separately.
+
+The iOS simulator selector additionally checks that the runtime supports iPhone
+15 Plus; an installed device-specific variant must not win on version alone.
+The Garage export journey recognizes Save/Move picker variants, checks the
+prepared filename when exposed and returns through Browse to Cancel when needed.
+
 ## iPhone companion 0.61
 
 The standard Rust suite includes strict snapshot schema/limit tests. Swift adds

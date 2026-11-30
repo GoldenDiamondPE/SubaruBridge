@@ -21,6 +21,13 @@ Track resolved bugs and physical verification in the
 [Android 0.60 backlog](docs/android-060.md). A fresh car result gates further
 head-unit compatibility claims.
 
+Android 0.63 completes the first iPhone connection-inspector slice: expandable
+channel health and a 40-event app-operation timeline, included in explicit private
+exports. Opt-in recording adds five-second health summaries. Directions refreshes
+take priority over optional extended music reads. These are app-owned connection
+observations; decoded packet import/replay and vehicle telemetry remain future work.
+The companion wire format is unchanged and works with the iOS 0.62 candidate.
+
 1. **Media and STARLINK reliability:** fix reproducible Android player/control
    faults; bench-test the iPhone AMS adapter with Taurus; then test independent
    Subaru display, touch, audio coexistence and reconnect. Record evidence per layer.

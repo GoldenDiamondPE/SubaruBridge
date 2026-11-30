@@ -135,7 +135,9 @@ import XCTest
         if toggle.value as? String != expected {
             print("Switch before: " + toggle.debugDescription)
             let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
-            control.tap()
+            // SwiftUI may expose the entire row as a Switch. Tap its trailing
+            // control rather than the label, which can miss after form layout.
+            control.coordinate(withNormalizedOffset:CGVector(dx:0.93,dy:0.5)).tap()
         }
         let changed = XCTWaiter.wait(for:[XCTNSPredicateExpectation(predicate:NSPredicate(format:"value == %@",expected),object:toggle)],timeout:3) == .completed
         if !changed { screenshot("switch-failure-" + toggle.identifier); print("Switch after: " + toggle.debugDescription) }
@@ -164,10 +166,17 @@ import XCTest
         XCTAssertTrue(app.buttons["garage-log-odometer"].waitForExistence(timeout:10))
         XCTAssertTrue(app.staticTexts["garage-current-mileage"].label.contains("81,000"))
         app.segmentedControls["garage-sections"].buttons["More"].tap(); app.buttons["garage-export"].tap()
-        // A fresh Files provider may start at Locations before a destination is chosen.
-        // Confirm that the export picker opens on the first tap, then cancel safely.
+        // Files can restore On My iPhone, where the leading button is Browse.
+        // Newer Files versions label export Save and hide the filename field.
+        let exportAction=app.buttons.matching(NSPredicate(format:"label IN %@", ["Save","Move"])).firstMatch
+        XCTAssertTrue(exportAction.waitForExistence(timeout:15))
+        if app.textFields.count > 0 {
+            XCTAssertTrue(app.textFields.matching(NSPredicate(format:"value == %@", "SubaruBridge-Garage")).firstMatch.exists)
+        }
+        screenshot("garage-export-picker")
         let cancelExport=app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancelExport.waitForExistence(timeout:15));screenshot("garage-export-picker")
+        if !cancelExport.exists { let browse=app.buttons["Browse"].firstMatch;XCTAssertTrue(browse.waitForExistence(timeout:5));browse.tap() }
+        XCTAssertTrue(cancelExport.waitForExistence(timeout:5))
         cancelExport.tap();XCTAssertTrue(app.buttons["garage-export"].waitForExistence(timeout:5))
     }
     func testRecorderAndJavaScriptFreeDashboard() throws {

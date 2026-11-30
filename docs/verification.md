@@ -5,6 +5,38 @@ title: Verified results
 
 # Verified results
 
+## Android connection inspector 0.63 — 2026-11-29
+
+Android debug/test/release builds and both lint checks pass. All ten emulator
+component/UI suites pass with Android integration fixtures enabled, including
+the bounded 40-event inspector, operation-label sanitization, copied snapshots,
+receive age, compact recorder summaries and native expand/collapse controls.
+Companion reads take priority over queued optional music reads, deduplicate
+against other companion reads and respect the 16-operation cap. The expanded
+screen was visually inspected. All 61 live HTTP contracts, 16 Python checks,
+shared iOS resources and browser-demo synchronization pass.
+
+The previous iOS CI run failed its Garage export journey after looking for
+Cancel inside a restored On My iPhone folder. Its screenshot and hierarchy
+confirm the document picker and prepared backup were present. The regression
+now recognizes both Save/Move layouts, checks the filename when exposed and
+returns through Browse when needed before canceling. Runtime
+selection also checks the requested device model: this Mac has two iOS 27.2
+variants, one supporting only iPhone Duo. Failed simulator creation no longer
+overwrites a saved dedicated QA device ID. Android connection tests request
+fresh Activities to avoid waiting for an instance reused through single-top.
+
+On the Mac, seven of eight journeys passed in the complete simulator run; the
+Favorites test lost keyboard focus. Its focused rerun passed. After targeting
+the trailing switch control and recognizing the current Files layout, the
+revised Garage journey passed on iOS 27.2. The complete run was not a clean pass;
+simulator focus reliability remains a test-harness concern.
+
+The iOS app remains 0.62 with the same companion wire format. These are emulator,
+simulator and synthetic checks; physical pairing, background recovery, iPhone
+music authorization and Subaru audio/display/touch still require the parked
+phone/car test. The owner's Pixel installation and Garage were preserved.
+
 ## iPhone relay recovery candidate 0.62 — 2026-11-29
 
 Android debug/test/release builds, both lint checks, all nine standard emulator
