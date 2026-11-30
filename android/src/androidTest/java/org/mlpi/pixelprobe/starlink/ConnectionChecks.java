@@ -88,6 +88,8 @@ final class ConnectionChecks {
         check(runtime.previewPort()>0,"Preview did not restart");
     }
     static void run(Instrumentation instrumentation,Context context,Bundle result)throws Exception{
+        check(Build.VERSION.SDK_INT<31||context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)==android.content.pm.PackageManager.PERMISSION_GRANTED,
+            "Grant Nearby devices before service lifecycle fixtures; a synthetic backend does not replace Android's foreground-service permissions");
         loopCases();powerCases();previewCases(context);
         SharedPreferences prefs=context.getSharedPreferences("subarubridge-connection",Context.MODE_PRIVATE);Map<String,?> original=prefs.getAll();
         boolean wasRunning=StarlinkService.running();Backend backend=new Backend();backend.failures=1;Activity[] screen={null};

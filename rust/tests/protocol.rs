@@ -12,6 +12,13 @@ fn peer_address(address:[u8;4],port:u16,seq:u32,ack:u32,flags:u8,options:&[u8],p
 }
 fn packets(bytes:&[u8])->Vec<Vec<u8>> { Decoder::default().feed(bytes) }
 fn be32(data:&[u8],at:usize)->u32 { u32::from_be_bytes(data[at..at+4].try_into().unwrap()) }
+fn peer_window(port:u16,seq:u32,ack:u32,window:u16,payload:&[u8])->Vec<u8>{
+    let mut packet=packets(&peer(port,seq,ack,24,payload)).remove(0);
+    packet[34..36].copy_from_slice(&window.to_be_bytes());packet[36..38].fill(0);
+    let mut pseudo=vec![192,168,1,2,192,168,1,1,0,6];
+    pseudo.extend(((packet.len()-20) as u16).to_be_bytes());pseudo.extend(&packet[20..]);
+    packet[36..38].copy_from_slice(&checksum(&pseudo).to_be_bytes());slip::encode(&packet)
+}
 // Synthetic values and public TCP options; no private packet bytes are embedded.
 const CAR:[u8;4]=[192,168,0,1];
 #[test] fn factory_headunit_address_reaches_http_and_receives_correctly_addressed_replies(){
@@ -94,6 +101,73 @@ fn collect(engine:&mut Engine,port:u16,client:u32,first:Vec<u8>)->(Vec<u8>,u32,b
     let response=b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n0";
     let r=e.respond(first.requests[0].0,response,false,3);let (body,server,fin)=collect(&mut e,port,client,r.wire);assert_eq!(body,response);assert!(!fin);
     let next=e.feed(&peer(port,client,server,24,b"POST /local HTTP/1.1\r\nContent-Length: 1\r\n\r\nx"),10);assert_eq!(next.requests.len(),1);
+}
+#[test] fn zero_window_probe_recovers_a_lost_reopen_update(){
+    let mut e=Engine::new(644);let port=50011;let (mut client,server)=handshake(&mut e,port,900);
+    let req=b"GET /dashboard HTTP/1.1\r\nHost: 192.168.1.1\r\n\r\n";
+    let request=e.feed(&peer_window(port,client,server,0,req),2);client+=req.len() as u32;
+    let expected=b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nclock1";
+    assert!(e.respond(request.requests[0].0,expected,false,3).wire.is_empty());
+    assert!(e.tick(401).wire.is_empty(),"Probed before one retransmission interval");
+    let probe=packets(&e.tick(402).wire);
+    assert_eq!(probe.len(),1,"Queued page froze forever after a lost window-reopen update");
+    assert_eq!(&probe[0][40..],&expected[..1]);assert_eq!(be32(&probe[0],24),server);
+    // The peer reopened its window, but its unsolicited window update was lost.
+    // The probe reaches it and its ACK finally tells us about the open window.
+    let follow=e.feed(&peer_window(port,client,server+1,8192,&[]),404);
+    let (tail,next,fin)=collect(&mut e,port,client,follow.wire);
+    assert_eq!([expected[..1].to_vec(),tail].concat(),expected);assert!(!fin);
+    let next_request=e.feed(&peer(port,client,next,24,b"GET /tap HTTP/1.1\r\n\r\n"),500);
+    assert_eq!(next_request.requests.len(),1,"Next tap could not use the recovered connection");
+}
+#[test] fn responsive_zero_window_does_not_exhaust_normal_retry_budget(){
+    let mut e=Engine::new(645);let port=50012;let (mut client,server)=handshake(&mut e,port,900);
+    let req=b"GET / HTTP/1.1\r\n\r\n";
+    let request=e.feed(&peer_window(port,client,server,0,req),2);client+=req.len() as u32;
+    e.respond(request.requests[0].0,b"response",false,3);
+    let mut probes=0;
+    for now in (403..40000).step_by(100){
+        let batch=e.tick(now);
+        for packet in packets(&batch.wire){
+            assert_eq!(&packet[40..],b"r");probes+=1;
+            e.feed(&peer_window(port,client,server,0,&[]),now+1);
+        }
+    }
+    assert!(probes>5 && probes<20,"Missing or excessive zero-window probes: {probes}");
+    assert_eq!(e.connection_count(),1,"Responsive closed-window peer was disconnected");
+    e.feed(&peer_window(port,client,server,8192,&[]),40001);
+    let resend=e.tick(40401);let (body,_,_)=collect(&mut e,port,client,resend.wire);
+    assert_eq!(body,b"response");
+}
+#[test] fn partial_ack_retransmits_only_the_unacknowledged_suffix(){
+    let mut e=Engine::new(646);let port=50013;let (mut client,server)=handshake(&mut e,port,900);
+    let req=b"GET / HTTP/1.1\r\n\r\n";let request=e.feed(&peer(port,client,server,24,req),2);client+=req.len() as u32;
+    e.respond(request.requests[0].0,b"abcdef",false,3);
+    e.feed(&peer_window(port,client,server+3,8192,&[]),4);
+    let retry=packets(&e.tick(404).wire);
+    assert_eq!(retry.len(),1);assert_eq!(be32(&retry[0],24),server+3);
+    assert_eq!(&retry[0][40..],b"def","Acknowledged page bytes were retransmitted");
+    e.feed(&peer(port,client,server+6,16,&[]),405);
+    assert_eq!(e.feed(&peer(port,client,server+6,24,req),406).requests.len(),1);
+}
+#[test] fn window_closing_after_a_partial_page_ack_preserves_remaining_bytes(){
+    let mut e=Engine::new(647);let port=50014;let (mut client,server)=handshake(&mut e,port,900);
+    let req=b"GET / HTTP/1.1\r\n\r\n";let request=e.feed(&peer(port,client,server,24,req),2);client+=req.len() as u32;
+    e.respond(request.requests[0].0,b"abcdef",false,3);
+    e.feed(&peer_window(port,client,server+3,0,&[]),4);
+    let probe=packets(&e.tick(404).wire);assert_eq!(probe.len(),1);
+    assert_eq!(be32(&probe[0],24),server+3);assert_eq!(&probe[0][40..],b"d");
+    // Closed receiver rejects the probe, then opens without accepting that byte.
+    e.feed(&peer_window(port,client,server+3,0,&[]),405);
+    e.feed(&peer_window(port,client,server+3,8192,&[]),406);
+    let retry=e.tick(806).wire;let (remaining,_,_)=collect(&mut e,port,client,retry);
+    assert_eq!(remaining,b"def");
+}
+#[test] fn silent_zero_window_peer_still_releases_bounded_connection_capacity(){
+    let mut e=Engine::new(648);let port=50015;let (client,server)=handshake(&mut e,port,900);
+    let request=e.feed(&peer_window(port,client,server,0,b"GET / HTTP/1.1\r\n\r\n"),2);
+    e.respond(request.requests[0].0,b"response",false,3);e.tick(402);e.tick(180003);
+    assert_eq!(e.connection_count(),0,"Silent stalled peer retained a connection forever");
 }
 #[test] fn duplicate_tcp_data_does_not_duplicate_request() {
     let mut e=Engine::new(45);let (client,server)=handshake(&mut e,50002,100);

@@ -6,14 +6,14 @@ is evidence that the independent app works on the Subaru.
 
 | Area | Current implementation | Verification still needed |
 | --- | --- | --- |
-| STARLINK | Independent Android RFCOMM / Rust SLIP-IP-TCP-HTTP, original script-free UI, touch/result routes, private export | Owner confirms initial 0.59 dashboard rendering with input/layout faults; 0.60 old-browser layout and native app-handler tests pass; physical touch/reconnect remain required |
+| STARLINK | Independent Android RFCOMM / Rust SLIP-IP-TCP-HTTP, script-free UI, touch/result routes; 0.64 fixes reproduced response stalls and adds a ten-second seconds-clock refresh | Owner confirms initial 0.59 rendering with input/layout faults; current physical touch/refresh/reconnect remain required |
 | Android connection recovery | Service-owned listener/session retries, Bluetooth off/on recovery, persistent Pause, bounded renewable session power and independent loopback fallback; Android 17 emulator lifecycle checks | Actual head-unit reconnect and long-drive observation |
 | Unified Android workspace | One existing app ID for Garage, dashboard, integrations, head-unit checks, phone self-checks, original icon and developer mode | Earlier experimental MirrorLink/AirPlay/CarPlay receiver paths remain separate; iOS has native unified navigation; direct accessory transport remains separate |
 | On-device diagnostic recorder | No-root foreground recording, private notes/markers, event timelines, explicit ZIP export; 10-minute/1-MiB sessions, 12-session retention, interrupted-run recovery | Metadata only; exact Bluetooth/USB packets need privileged external capture. Android scheduling and power behavior vary |
 | Passive USB lab | USB state/accessory and interface counts, phone resource/permission samples, system settings links | Does not change USB functions or establish MirrorLink registration/certification |
 | Android music | Generic MediaSession provider selection, advertised controls, toggle-only support, session-bound forms, metadata/timing | Real music apps and audio routing; streaming-provider capabilities vary |
 | iPhone / Taurus music | Experimental Android AMS client, optional extended track reads, shared Rust decoder, separate source choice and bounded reconnect | Real iPhone pairing, service exposure, Taurus metadata/controls and car coexistence |
-| iPhone companion | Native unified workspace and Garage; opt-in encrypted BLE route/battery service; Android system discovery, shared strict snapshot model and expiry | Physical encrypted pairing, background/lock behavior and direct car transport |
+| iPhone companion | Native unified workspace and Garage; opt-in encrypted BLE route/battery service; existing bond delivered real companion data on Pixel 0.63 | Fresh-bond setup, route guidance, background/lock behavior and direct car transport |
 | iPhone connection inspector | Android 0.63 expandable channel health, receive age, operation results and a bounded 40-event private timeline; compact summaries join opt-in recordings | Real iPhone discovery/authorization traces and physical reconnect verification; no packet capture or vehicle telemetry |
 | Maps | Android notification directions; iPhone SubaruBridge-owned Apple Maps guidance, full Maps URL destination input and text-only route relay | Real phone navigation and head-unit rendering; no embedded live maps or interception of another iPhone app's running directions |
 | Calls / messages | Android dialer/composer, confirmed notification replies; native iOS prompts/composer | No arbitrary inbox read or call-audio interception; normal factory hands-free testing |
@@ -65,3 +65,6 @@ access, arbitrary Classic RFCOMM and third-party media-session control must not
 be presented as ordinary iOS-app capabilities.
 
 See [the roadmap](ROADMAP.md) and [platform details](docs/apps.md).
+
+The immediate focus is the [0.64 head-unit input/refresh check](docs/android-064.md).
+The latest phone relay observation does not establish Subaru touch or audio.

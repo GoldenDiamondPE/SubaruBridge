@@ -16,8 +16,9 @@ from compile_car_ui import compile_ui
 
 BROWSER_TEST = r"""
 var system=require('system'),fs=require('fs'),webpage=require('webpage');
-var mode=system.args[1],url=system.args[2],output=system.args[3],page=webpage.create(),stage=0,runId='';
+var mode=system.args[1],url=system.args[2],output=system.args[3],page=webpage.create(),stage=0,runId='',firstClock='',methods=[];
 page.viewportSize={width:Number(system.args[4]||800),height:Number(system.args[5]||480)};
+page.onResourceRequested=function(request){if(mode==='refresh')methods.push(request.method);};
 function finish(ok,value){fs.write(output+'.json',JSON.stringify({passed:ok,result:value},null,2),'w');if(!ok)page.render(output+'.png');phantom.exit(ok?0:1);}
 function inspect(){return page.evaluate(function(){
  function box(e){var r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};}
@@ -44,6 +45,22 @@ page.onLoadFinished=function(status){window.setTimeout(function(){
    for(var n=0;n<v.links.length;n++){var l=v.links[n],r=l.box;if(l.id.indexOf('tile-')===0){okay=okay&&r.left>=v.main.left&&r.right<=v.viewport[0];if(r.top>=0&&r.bottom<=v.viewport[1])okay=okay&&l.hit;}}
    finish(okay,v);return;
   }
+  if(mode==='refresh'){
+   var geometry=inspect();if(geometry.scripts!==0||geometry.scroll[0]>geometry.viewport[0]||geometry.scroll[1]>geometry.viewport[1])throw Error('Live dashboard scripts or overflow');
+   var clock=page.evaluate(function(){var e=document.getElementById('phone-clock');return e?e.textContent:null;});
+   if(!clock)throw Error('Live phone clock missing');
+   if(stage===0){firstClock=clock;stage++;page.settings.javascriptEnabled=false;return;}
+   if(clock===firstClock)throw Error('Automatic refresh did not advance the phone clock');
+   if(methods.join(',')!=='POST,GET')throw Error('Bootstrap refresh replayed a POST or used an unexpected request: '+methods);
+   finish(true,{firstClock:firstClock,refreshedClock:clock,methods:methods,automaticLoads:2,applicationJavaScript:false});return;
+  }
+  if(mode==='apps'){
+   var ids=['music','navigation','calls','messages','notifications'];
+   if(stage===10){finish(true,{nativeClicks:10,apps:ids,applicationJavaScript:false});return;}
+   if(stage%2===0){var index=stage/2;stage++;tap('tile-'+ids[index]);}
+   else {var opened=page.evaluate(function(){return {path:window.location.pathname,heading:!!document.querySelector('.hero h1')};});if(!opened.heading||opened.path!=='/subarubridge-diag/apps/'+ids[(stage-1)/2])throw Error('Wrong app opened: '+opened.path);stage++;tap('dock-home');}
+   return;
+  }
   if(stage===0){var home=inspect();if(home.mainDisplay!=='block')throw Error('Legacy container is inline');stage++;tap('dock-test');}
   else if(stage===1){stage++;tap('basic-nav2');}
   else if(stage>=2&&stage<=4){
@@ -60,7 +77,7 @@ page.onLoadFinished=function(status){window.setTimeout(function(){
   }
  }catch(e){finish(false,{stage:stage,error:String(e)});}
 },80);};
-page.open(url);
+if(mode==='refresh')page.open(url,'post','pvr=synthetic');else page.open(url);
 window.setTimeout(function(){finish(false,{stage:stage,error:'Native navigation timed out'});},45000);
 """
 
@@ -119,7 +136,7 @@ def live(args, browser):
 
         def relay(self):
             path = urlsplit(self.path)
-            if path.scheme or not path.path.startswith('/subarubridge-diag/'):
+            if path.scheme or not (path.path.startswith('/subarubridge-diag/') or path.path == '/smartaccess/launcher/subarubridge-demo.html'):
                 self.send_error(403)
                 return
             length = int(self.headers.get('Content-Length', '0'))
@@ -144,6 +161,7 @@ def live(args, browser):
     worker = threading.Thread(target=server.serve_forever, daemon=True)
     worker.start()
     try:
+        browser('apps','http://127.0.0.1:'+str(server.server_port)+'/subarubridge-diag/dashboard','app-taps')
         value = browser('live', 'http://127.0.0.1:'+str(server.server_port)+'/subarubridge-diag/dashboard', 'native-taps')
         connection = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
         try:
@@ -153,6 +171,8 @@ def live(args, browser):
             assert response.status == 200 and status['touches'] == 3 and status['screensSeen'] == 4 and status['dataChecks'] == 1 and status['summarySaved'], status
         finally:
             connection.close()
+        browser('refresh','http://127.0.0.1:'+str(server.server_port)+'/smartaccess/launcher/subarubridge-demo.html','automatic-refresh')
+        browser('refresh','http://127.0.0.1:'+str(server.server_port)+'/smartaccess/launcher/subarubridge-demo.html','automatic-refresh-compact',640,400)
     finally:
         server.shutdown()
         server.server_close()

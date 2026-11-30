@@ -13,6 +13,10 @@ dashboard/diagnostic adapters. Complete signed-phone checks before claiming pari
 in everyday operation. Direct iPhone-to-Subaru transport remains a separate milestone.
 
 Current work prioritizes Android reliability and a matching iPhone companion.
+The immediate priority is physical head-unit touch and live display updates.
+Android 0.64 addresses reproduced TCP response stalls and adds stronger transport
+and browser checks; the [focused parked-car test](docs/android-064.md) gates further
+head-unit claims. Broader feature expansion follows this input/display work.
 Version 0.61 implements encrypted route/battery sharing and an optional AMS music
 client on the same connection. Physical pairing, Taurus, background recovery and
 factory audio coexistence are the next verification gate; see [the companion

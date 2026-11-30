@@ -5,6 +5,40 @@ title: Verified results
 
 # Verified results
 
+## Head-unit response/refresh candidate 0.64 — 2026-11-29
+
+Two TCP defects were reproduced before correction: missing zero-window probes
+after a lost reopening update, and retransmission of acknowledged page bytes
+after a partial ACK. The 97 shared Rust checks now pass, including five added
+protocol regressions for these cases, responsive/silent closed-window peers and
+a window closing partway through a response.
+
+Android debug/test/release builds, both lint checks, all ten emulator suites with
+integration fixtures, 61 live HTTP contracts and 16 Python checks pass. The
+expanded factory-address JNI fixture completes bootstrap, three touch forms,
+a phone read, saved results, dashboard refresh and all five app pages on one
+connection, including simulated lost window-reopen updates. Its observations
+are labeled as a factory fixture, separate from physical Bluetooth evidence.
+
+The WebKit 534.34 browser/app run passes 29 checks: the existing layout cases,
+native navigation to all five apps, the nine-click diagnostic journey and real
+automatic refresh after launcher POST at 800x480 and 640x400. The clock advances
+ten seconds with page JavaScript disabled; requests are POST then GET, and the
+live pages do not overflow. These results do not emulate factory firmware.
+
+The initial full Android run crashed because the previously reset emulator had
+Nearby permission denied. The corrected fixture setup passes; service fixtures
+now reject that missing prerequisite before requesting a foreground service.
+This is not presented as a new production startup fix.
+
+The owner has not yet tested 0.63 or this candidate in the car. Physical touch,
+visible updates and reconnect remain open. Follow the
+[0.64 parked-car check](android-064.md#next-parked-car-check).
+
+Separately, the physical Pixel was upgraded to 0.63 and received companion data
+with eight accepted updates and zero rejected; the owner confirmed installing
+iOS 0.62. That phone relay result establishes neither Subaru input nor audio.
+
 ## Android connection inspector 0.63 — 2026-11-29
 
 Android debug/test/release builds and both lint checks pass. All ten emulator

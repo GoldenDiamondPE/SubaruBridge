@@ -1,5 +1,19 @@
 # Changes
 
+## 0.64-dev — head-unit response and refresh reliability
+
+- Recover queued pages when a zero TCP receive window reopens but its window
+  update is lost. Use backed-off one-byte probes while preserving the idle limit.
+- Honor partial acknowledgements and retransmit only the unacknowledged suffix.
+  Synthetic regressions reproduce the missing probes and repeated bytes before
+  correction; these are not a confirmed explanation of the earlier car failure.
+- Show seconds on the Android Home clock and refresh its read-only snapshot every
+  ten seconds. A launcher POST refreshes through GET; action POSTs are not replayed.
+- Exercise full pages, touch acknowledgements, all app routes and refresh over
+  the factory-address Rust/JNI transport. Extend native old-browser navigation
+  and timed-refresh checks. Require Nearby permission before service fixtures.
+- Physical Subaru touch and updates remain unverified; see the focused car test.
+
 ## 0.63-dev — iPhone connection inspector
 
 - Add expandable live channel health and a bounded 40-event operation timeline in

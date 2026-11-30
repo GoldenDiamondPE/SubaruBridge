@@ -5,6 +5,21 @@ title: Test and report results
 
 # Test and report results
 
+## Head-unit touch and refresh 0.64
+
+The Rust protocol suite includes lost zero-window reopening, responsive/silent
+closed-window peers, partial ACKs and a window closing after a partial page ACK.
+The Android factory fixture exercises complete page transfers and touch forms on
+one connection rather than checking only the first packet of a version response.
+
+The legacy-browser test adds native navigation to all five app tiles and a real
+timed Home refresh after launcher POST, with application scripts disabled. It
+requires the clock to change and observes POST followed by GET. Service lifecycle
+fixtures require Nearby devices permission; a synthetic backend does not satisfy
+Android's foreground-service permission checks.
+
+Follow the [physical acceptance check](android-064.md#next-parked-car-check).
+
 ## Android iPhone connection inspector 0.63
 
 `BridgeCoreSmoke -e companionOnly true` exercises the shared decoder and bounded

@@ -128,13 +128,14 @@ public final class CarUi {
         values.put("tiles", tiles.toString()); values.put("arrowIcon", icon("arrow"));
         android.os.BatteryManager battery=context.getSystemService(android.os.BatteryManager.class);
         int capacity=battery==null?-1:battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        values.put("clock",new SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date()));
+        values.put("clock","<span id=\"phone-clock\">"+HtmlView.escape(new SimpleDateFormat("h:mm:ss a",Locale.getDefault()).format(new Date()))+"</span>");
         values.put("battery",capacity<0 || capacity>100 ? "Unavailable" : capacity+"%");
         for (String field : new String[] {"eyebrow", "homeTitle", "homeSubtitle"}) values.put(field, HtmlView.escape(p(field)));
         // The car browser runs this script-free page as a long-lived document. Refresh
-        // its read-only snapshot so the displayed phone clock cannot look frozen.
+        // its read-only snapshot, including seconds, so progress is visible without
+        // navigating away. POST results never contain an automatic refresh.
         String page = frame("Home", template("home", values), "home", run);
-        return page.replace("</head>", "<meta http-equiv=\"refresh\" content=\"60;url="
+        return page.replace("</head>", "<meta http-equiv=\"refresh\" content=\"10;url="
                 + HtmlView.escape(url("dashboard", run)) + "\"></head>");
     }
     public String app(String title,String subtitle,String content,String id) throws IOException {

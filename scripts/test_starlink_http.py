@@ -22,7 +22,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--serial',required=True);p.add_argument('--adb',default='adb')
     p.add_argument('--device-port',type=int);p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--expected-build',default='0.63-dev')
+    p.add_argument('--expected-build',default='0.64-dev')
     args=p.parse_args();args.output.mkdir(parents=True,exist_ok=False)
     device_port=args.device_port
     if device_port is None:
@@ -63,7 +63,7 @@ def main():
         # Same HTTP connection: the car may send timestamp and launcher POST in sequence.
         home=request('car-absolute-post','POST','http://192.168.1.1/smartaccess/launcher/subarubridge-demo.html',raw=b'pvr=1&pid=synthetic')
         assert '<script' not in home.lower() and all('id="tile-'+i+'"' in home for i in ('music','navigation','calls','messages','notifications'))
-        assert 'http-equiv="refresh" content="60;url=/subarubridge-diag/dashboard"' in home
+        assert 'http-equiv="refresh" content="10;url=/subarubridge-diag/dashboard"' in home and 'id="phone-clock"' in home
         for app in ('music','navigation','calls','messages','notifications'):
             page=request('app-'+app,'GET',prefix+'apps/'+app);assert '<script' not in page.lower()
         request('unknown-app','GET',prefix+'apps/unknown',404)

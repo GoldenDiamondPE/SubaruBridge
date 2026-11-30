@@ -54,6 +54,7 @@ struct Connection {
     outstanding: Option<Sent>, reply: Option<Reply>, input: Vec<u8>, pending: bool,
     pending_at: u64, last: u64, mss: usize, window: usize, reordered: BTreeMap<u32,Vec<u8>>,
     peer_fin: Option<u32>, received_fin: bool, sent_fin: bool, fin_acked: bool, dead: bool,
+    persist: Option<(u64,u8)>,
 }
 impl Connection {
     fn ack(&self, out: &mut Batch) { out.send(tcp(self.peer,self.port,self.send,self.receive,ACK,&[])); }
@@ -94,12 +95,24 @@ impl Connection {
             return;
         }
         if flags & ACK == 0 { return; }
-        self.last = now; self.window = u16_at(segment,14) as usize;
+        self.last = now;
+        let was_closed = self.window == 0; self.window = u16_at(segment,14) as usize;
+        if self.window > 0 {
+            self.persist = None;
+            if was_closed { if let Some(sent) = &mut self.outstanding { sent.at = now; sent.retries = 0; } }
+        } else if !was_closed { self.persist = Some((now,0)); }
         if flags & ACK != 0 {
             if self.outstanding.as_ref().is_some_and(|v| v.end() == ack) {
                 let sent = self.outstanding.take().unwrap();
                 if sent.flags & SYN != 0 { self.established = true; }
                 if sent.flags & FIN != 0 { self.fin_acked = true; }
+            } else if let Some(sent) = &mut self.outstanding {
+                let accepted = ack.wrapping_sub(sent.seq) as usize;
+                if sent.flags & (SYN|FIN) == 0 && accepted > 0 && accepted < sent.payload.len() {
+                    // A receiver with a shrinking buffer can accept only a prefix.
+                    // Its cumulative ACK commits those bytes, including at sequence wrap.
+                    sent.payload.drain(..accepted); sent.seq = ack; sent.at = now; sent.retries = 0;
+                }
             }
         }
         if !self.established { return; }
@@ -114,7 +127,7 @@ impl Connection {
         if self.dead || !self.established || self.outstanding.is_some() { return; }
         if let Some(reply) = &mut self.reply {
             if !reply.bytes.is_empty() {
-                if self.window == 0 { return; }
+                if self.window == 0 { self.persist.get_or_insert((now,0)); return; }
                 let length = self.mss.min(self.window).min(reply.bytes.len());
                 let payload = reply.bytes.drain(..length).collect(); self.tracked(ACK|8,payload,now,out); return;
             }
@@ -129,8 +142,29 @@ impl Connection {
             }
         }
     }
+    fn probe_closed_window(&mut self, now:u64, out:&mut Batch)->bool {
+        if !self.established || self.window != 0 { return false; }
+        let waiting = self.outstanding.as_ref().is_some_and(|s| !s.payload.is_empty())
+            || (self.outstanding.is_none() && self.reply.as_ref().is_some_and(|r| !r.bytes.is_empty()));
+        if !waiting { return false; }
+        let (at,backoff) = *self.persist.get_or_insert((now,0));
+        if now.saturating_sub(at) >= 400 * (1u64 << backoff.min(3)) {
+            if let Some(sent) = &mut self.outstanding {
+                // Retransmit one unacknowledged byte; do not consume another byte
+                // or exhaust ordinary packet retries while the peer answers probes.
+                out.send(tcp(self.peer,self.port,sent.seq,self.receive,ACK|8,&sent.payload[..1]));
+                sent.at = now; sent.retries = 0;
+            } else {
+                let byte = self.reply.as_mut().unwrap().bytes.pop_front().unwrap();
+                self.tracked(ACK|8,vec![byte],now,out);
+            }
+            self.persist = Some((now,backoff.saturating_add(1).min(3)));
+        }
+        true
+    }
     fn tick(&mut self, now: u64, out: &mut Batch) {
         if now.saturating_sub(self.last) > 180000 || (self.pending && now.saturating_sub(self.pending_at) > 10000) { self.dead = true; return; }
+        if self.dead || self.probe_closed_window(now,out) { return; }
         if let Some(sent) = &mut self.outstanding {
             if now.saturating_sub(sent.at) >= 400 * (1u64 << sent.retries.min(3)) {
                 if sent.retries >= 5 { self.dead = true; return; }
@@ -209,7 +243,7 @@ impl Engine {
             self.peer=Some(peer);
             let mut c = Connection { peer,id:self.next_id, port, initial:sequence, receive:sequence.wrapping_add(1), send:self.random as u32,
                 established:false, outstanding:None, reply:None, input:Vec::new(), pending:false, pending_at:now, last:now,
-                mss, window:u16_at(data,14) as usize, reordered:BTreeMap::new(), peer_fin:None, received_fin:false, sent_fin:false, fin_acked:false, dead:false };
+                mss, window:u16_at(data,14) as usize, reordered:BTreeMap::new(), peer_fin:None, received_fin:false, sent_fin:false, fin_acked:false, dead:false, persist:None };
             self.next_id = self.next_id.wrapping_add(1); c.tracked(SYN|ACK,Vec::new(),now,out); self.connections.insert(port,c);
         } else if let Some(connection) = self.connections.get_mut(&port) { connection.input(data,now,out); }
         else if let Some(closed) = self.closed.get(&port) {
