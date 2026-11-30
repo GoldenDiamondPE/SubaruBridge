@@ -221,7 +221,7 @@
   "ios/Sources/SubaruBridgeCore/StarlinkTransport.swift": "2cf4828603c77283fb05c55e1067312c296891766b3113a263d4b7b00a31e153",
   "ios/SubaruBridge.xcodeproj/project.pbxproj": "790867217541987ce62730ec497b69cdf6b2c264d13ee7d26416b34c7d7d2065",
   "ios/SubaruBridge.xcodeproj/xcshareddata/xcschemes/SubaruBridge.xcscheme": "d506b7cb4218b724161e6d9ea4e00da790caa15320ea394cf0690c3efedc250d",
-  "ios/Tests/SubaruBridgeCoreTests/AccessoryTransportTests.swift": "e75954a01602a3a040a5cc2844cf69df3fe28f654c20335999e014962e889154",
+  "ios/Tests/SubaruBridgeCoreTests/AccessoryTransportTests.swift": "26c9f818a19b373ef667a14c8707d645257f29e02170180e68bda42d7dc84617",
   "ios/Tests/SubaruBridgeCoreTests/BridgeTests.swift": "5c8adeed7fc52757269ac65fd2a4338130929cff44a9c878da7045e3b5b0aee0",
   "ios/Tests/SubaruBridgeCoreTests/CompanionTests.swift": "964d1fc56c3620cebe4bd1bc770b544f23e9b2690c82d450a0ae74d7e98e2cc2",
   "ios/Tests/SubaruBridgeCoreTests/CoreTests.swift": "b988228893e75033dc45bc763313dcc546d797e6a9ff4523614b9f229b4944d1",

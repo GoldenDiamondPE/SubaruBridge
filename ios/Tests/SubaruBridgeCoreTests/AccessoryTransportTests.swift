@@ -13,7 +13,13 @@ final class AccessoryTransportTests: XCTestCase {
     }
     static func packet(_ sequence: UInt32, _ ack: UInt32, _ flags: UInt8, _ payload: [UInt8] = [], window: UInt16 = 8192) -> Data {
         let addresses: [UInt8] = [192,168,0,1,192,168,1,1]
-        var tcp: [UInt8] = [0x99,0xe8,0,80] + be(sequence,4) + be(ack,4) + [0x50,flags] + be(UInt32(window),2) + [0,0,0,0] + payload
+        var tcp: [UInt8] = [0x99,0xe8,0,80]
+        tcp += be(sequence,4)
+        tcp += be(ack,4)
+        tcp += [0x50,flags]
+        tcp += be(UInt32(window),2)
+        tcp += [0,0,0,0]
+        tcp += payload
         let tcpSum = checksum(addresses + [0,6] + be(UInt32(tcp.count),2) + tcp); tcp[16] = UInt8(tcpSum >> 8); tcp[17] = UInt8(tcpSum & 255)
         var ip: [UInt8] = [0x45,0] + be(UInt32(20+tcp.count),2) + [0,0,0,0,64,6,0,0] + addresses
         let ipSum = checksum(ip); ip[10] = UInt8(ipSum >> 8); ip[11] = UInt8(ipSum & 255)
