@@ -1,4 +1,4 @@
-# SubaruBridge 0.66.0 for Android
+# SubaruBridge 0.66.1 for Android
 
 **Release candidate. Current in-car verification is pending.**
 
@@ -13,7 +13,7 @@ dashboard preview work without an account, a car, or Bluetooth permissions.
   Earlier software displayed the dashboard on that unit. This build still
   needs the physical display, touch, refresh, and reconnect checks. Other
   head units are unverified.
-- Download `SubaruBridge-0.66.0-android.apk` and `SHA256SUMS.txt` from the
+- Download `SubaruBridge-0.66.1-android.apk` and `SHA256SUMS.txt` from the
   same GitHub release. Verify the file digest before opening the APK.
 - When Android prompts you, permit installation from the specific browser
   or file manager that opened the APK. You can revoke that permission after
@@ -59,7 +59,10 @@ vehicle identifiers, and raw captures out of public issues.
 
 ## Candidate acceptance
 
-Verify the APK on the parked FB856UM. Confirm the page appears, its clock
+On the parked FB856UM, compare Midnight and Daylight under the same lighting
+and brightness. Check that the five icons, tile captions, selected sidebar
+item and clock remain distinct, particularly on the reflective right side.
+Confirm the page appears, its clock
 advances within 15 seconds, three separate Touch Check taps count once each,
 and the dashboard returns after Bluetooth disconnect and an accessory-power
 cycle. Run the same workflow from a clean setup on an unmodified Android

@@ -44,42 +44,42 @@
   "themes": {
     "midnight": {
       "label": "Midnight",
-      "background": "#101114",
-      "glow": "#101114",
-      "surface": "#1c1c1e",
-      "surfaceRaised": "#2c2c2e",
-      "text": "#f5f5f7",
-      "muted": "#a2a2aa",
-      "accent": "#0a84ff",
-      "onAccent": "#ffffff",
-      "border": "#38383a",
-      "dock": "#1c1c1e"
+      "background": "#030910",
+      "glow": "#030910",
+      "surface": "#102238",
+      "surfaceRaised": "#1b334e",
+      "text": "#ffffff",
+      "muted": "#cfdef0",
+      "accent": "#65ceff",
+      "onAccent": "#031628",
+      "border": "#456486",
+      "dock": "#091626"
     },
     "daylight": {
       "label": "Daylight",
-      "background": "#f2f2f7",
-      "glow": "#f2f2f7",
+      "background": "#e5eef7",
+      "glow": "#e5eef7",
       "surface": "#ffffff",
-      "surfaceRaised": "#e9e9ef",
-      "text": "#1d1d1f",
-      "muted": "#636366",
-      "accent": "#007aff",
+      "surfaceRaised": "#d9e7f6",
+      "text": "#07192c",
+      "muted": "#304864",
+      "accent": "#0045a5",
       "onAccent": "#ffffff",
-      "border": "#d1d1d6",
+      "border": "#738da9",
       "dock": "#ffffff"
     },
     "coast": {
       "label": "Coast",
-      "background": "#0b1b20",
-      "glow": "#0b1b20",
-      "surface": "#142a31",
-      "surfaceRaised": "#203a43",
-      "text": "#f0faf9",
-      "muted": "#9db9bd",
-      "accent": "#65d6c4",
-      "onAccent": "#082b25",
-      "border": "#304850",
-      "dock": "#142a31"
+      "background": "#021314",
+      "glow": "#021314",
+      "surface": "#0b3034",
+      "surfaceRaised": "#163e43",
+      "text": "#ffffff",
+      "muted": "#d0f1ed",
+      "accent": "#57efcf",
+      "onAccent": "#031f1e",
+      "border": "#487976",
+      "dock": "#061f23"
     }
   },
   "apps": [
@@ -93,30 +93,30 @@
     {
       "id": "navigation",
       "title": "Maps",
-      "subtitle": "Google Maps directions",
+      "subtitle": "Directions",
       "icon": "navigation",
       "tone": "green"
     },
     {
       "id": "calls",
       "title": "Phone",
-      "subtitle": "Hands-free calls",
+      "subtitle": "Hands-free",
       "icon": "calls",
       "tone": "purple"
     },
     {
       "id": "messages",
       "title": "Messages",
-      "subtitle": "Optional sharing",
+      "subtitle": "Text alerts",
       "icon": "messages",
       "tone": "orange"
     },
     {
       "id": "notifications",
-      "title": "Notifications",
-      "subtitle": "Your app updates",
+      "title": "Alerts",
+      "subtitle": "App updates",
       "icon": "notifications",
-      "tone": "blue"
+      "tone": "amber"
     }
   ]
 }

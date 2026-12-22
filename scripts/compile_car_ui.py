@@ -33,7 +33,7 @@ def validate(config, source):
     for key in ('brand', 'eyebrow', 'homeTitle', 'homeSubtitle'):
         assert isinstance(config[key], str) and 0 < len(config[key]) <= 160 and '\n' not in config[key]
     for tile in config['tiles'] + config['apps']:
-        assert tile['icon'] in ICONS and tile['tone'] in ('blue', 'green', 'purple', 'orange')
+        assert tile['icon'] in ICONS and tile['tone'] in ('blue', 'green', 'purple', 'orange', 'amber')
         assert all(isinstance(tile[k], str) and 0 < len(tile[k]) <= 100 and '\n' not in tile[k] for k in ('title', 'subtitle'))
     for key, theme in config['themes'].items():
         assert re.fullmatch('[a-z][a-z0-9-]{0,23}', key)

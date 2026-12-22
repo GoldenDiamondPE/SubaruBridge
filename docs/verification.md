@@ -5,6 +5,18 @@ title: Verified results
 
 # Verified results
 
+## Android 0.66.1 dashboard visibility
+
+The Pixel 6 updated in place to version code 67. A desktop WebKit test
+rendered its Midnight grid at 800×480. The clock advanced ten seconds on
+the first automatic refresh. The phone recorded three simulated browser
+taps, four screens, one data check and a saved summary.
+
+The static layout tests passed for all three themes in grid and list views
+at 800×480, 800×400, 640×400 and 360×800. Midnight caption contrast on a
+tile increased from 6.7:1 to 11.7:1, calculated from the source colors.
+Panel brightness, glare and physical touch response still need a parked test.
+
 ## Android 0.66.0 on the Pixel 6
 
 The locally signed release candidate updated 0.65-dev in place. The installed

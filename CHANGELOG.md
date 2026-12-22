@@ -1,5 +1,12 @@
 # Changes
 
+## 0.66.1 Android — dashboard visibility
+
+- Give each app a distinct icon color and make the selected sidebar item easier to see.
+- Enlarge the clock and tile labels, align the status panels and shorten captions.
+  The Notifications tile now reads Alerts. Its sharing settings are unchanged.
+- Increase text and control contrast across Midnight, Daylight and Coast.
+
 ## 0.66.0 Android — setup and dashboard checks
 
 - Add guided connection setup, a dashboard preview and direct access to Garage.
