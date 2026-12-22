@@ -1,5 +1,10 @@
 # SubaruBridge
 
+Android 0.66.0 adds guided setup, customizable dashboard cards and a support
+summary. The signed candidate updated a Pixel 6 in place. Its dashboard preview
+advanced the clock after ten seconds and counted three separate taps once each.
+The [parked-car checks](docs/android-github-release.md) are still pending.
+
 iOS 0.66 adds a direct accessory stream adapter and fixes rejection of the
 factory-style startup URLs. It needs a real declared Subaru accessory protocol
 and a parked-car test; direct compatibility is not yet established. See
@@ -85,7 +90,7 @@ review, verified severe-service notes, offline specifications and fuel/mileage
 summaries. See [ownership release details](docs/ownership-058.md).
 Android 0.59 adds background connection recovery, saved Pause, independent
 loopback-port recovery and clearer phone screens. See [the update and parked-car
-test](docs/android-059.md). For Android 0.65 and iOS 0.66 candidate builds, use [GitHub build downloads
+test](docs/android-059.md). For Android and iOS 0.66.0 candidate builds, use [GitHub build downloads
 and install directions](docs/artifacts.md). Older [GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases)
 are separate; check the version before installing.
 The [iPhone/Pixel guide](docs/iphone-pixel-subaru.md) separates experimental music

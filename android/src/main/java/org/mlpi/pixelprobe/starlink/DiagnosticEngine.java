@@ -6,10 +6,11 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import org.mlpi.pixelprobe.BuildConfig;
 
 /** Transport-independent test state; no vehicle commands or credential fields. */
 public final class DiagnosticEngine {
-    public static final String BUILD = "0.65-dev";
+    public static final String BUILD = BuildConfig.VERSION_NAME;
     public interface Journal { void append(Map<String, Object> event) throws IOException; }
     public static final class Failure extends Exception {
         public final int status;

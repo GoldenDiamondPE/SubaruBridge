@@ -76,6 +76,16 @@ The debug APK is `android/build/outputs/apk/debug/SubaruBridge-debug.apk`.
 Debug builds use your own default Android debug key. No project signing key is
 distributed. Never use a research key or APK as a public signing dependency.
 
+For the project's GitHub release candidate, set `SUBARUBRIDGE_RELEASE_STORE`,
+`SUBARUBRIDGE_RELEASE_STORE_PASSWORD`, `SUBARUBRIDGE_RELEASE_ALIAS` and
+`SUBARUBRIDGE_RELEASE_KEY_PASSWORD` from the retained private distribution
+signing configuration. Run `assembleRelease lintRelease` locally and
+stage it with `python scripts/package_android_release.py --sdk SDK --output NEW_DIRECTORY`.
+The packager validates the release variant, package, version, debuggability
+and retained signing certificate before it writes a single APK, checksum and
+release notes. Runner-signed CI previews are separate. Review the public source
+boundary and validate the exact staged APK before any publication.
+
 ```sh
 android install --device=YOUR_SERIAL android/build/outputs/apk/debug/SubaruBridge-debug.apk
 ```

@@ -24,7 +24,7 @@ public final class PhoneIntegrations {
     private final Map<MediaSession.Token,String> mediaTargets=new LinkedHashMap<>();
     private PhoneIntegrations(Context context) { this.context=context; }
     public android.content.SharedPreferences prefs() { return context.getSharedPreferences("subarubridge-apps",Context.MODE_PRIVATE); }
-    public boolean enabled(String feature) { return prefs().getBoolean(feature,feature.equals("music") || feature.equals("navigation")); }
+    public boolean enabled(String feature) { return prefs().getBoolean(feature, false); }
     public boolean unlocked() { KeyguardManager keyguard=context.getSystemService(KeyguardManager.class); return keyguard==null || !keyguard.isDeviceLocked(); }
     public ComponentName listener() { return new ComponentName(context,BridgeNotificationListener.class); }
     public boolean hasAccess() { NotificationManager manager=context.getSystemService(NotificationManager.class); return manager!=null && manager.isNotificationListenerAccessGranted(listener()); }

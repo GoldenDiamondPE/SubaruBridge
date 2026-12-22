@@ -13,6 +13,29 @@ public final class LinkDiagnostics {
     private static long received,sent,requests,connections,bluetoothRequests,phoneRequests;
     private static boolean journalFull,journalUnavailable;
     private LinkDiagnostics(){}
+    static synchronized long connectionCount() { return connections; }
+    static synchronized String supportSummary(int androidApi, String state, StartupPolicy.Need need, boolean confirmed) {
+        String stage = stage(state);
+        return "SubaruBridge " + DiagnosticEngine.BUILD
+                + "\nAndroid API: " + androidApi
+                + "\nConnection stage: " + stage
+                + "\nBluetooth readiness: " + need.name()
+                + "\nBluetooth connections since start: " + connections
+                + "\nBluetooth HTTP requests since start: " + bluetoothRequests
+                + "\nDashboard confirmed in this session: " + (confirmed ? "yes" : "no");
+    }
+
+    private static String stage(String state) {
+        if (state.startsWith("Ready:")) return "ready";
+        if (state.startsWith("Connected:")) return "connected";
+        if (state.startsWith("Active:")) return "active";
+        if (state.startsWith("Waiting:")) return "waiting";
+        if (state.startsWith("Retrying:")) return "retrying";
+        if (state.startsWith("Disconnected:")) return "disconnected";
+        if (state.startsWith("Rejected:")) return "pairing required";
+        if (state.startsWith("Starting:")) return "starting";
+        return "stopped";
+    }
     public static synchronized void received(int count){received+=count;}
     public static synchronized void sent(int count){sent+=count;}
     public static synchronized Map<String,Object> snapshot(){
@@ -24,7 +47,7 @@ public final class LinkDiagnostics {
     public static synchronized void state(Context context,String state){
         if(state.startsWith("Connected:"))connections++;
         Map<String,Object> event=snapshot();event.put("event","state");
-        event.put("state",state.startsWith("Ready:")?"ready":state.startsWith("Connected:")?"connected":state.startsWith("Active:")?"active":state.startsWith("Waiting:")?"waiting":state.startsWith("Retrying:")?"retrying":state.startsWith("Disconnected:")?"disconnected":state.startsWith("Starting:")?"starting":"stopped");append(context,event);
+        event.put("state",stage(state));append(context,event);
     }
     public static synchronized void http(Context context,String source,String method,String route,int status,int bytes){
         requests++;if("bluetooth".equals(source))bluetoothRequests++;else phoneRequests++;Map<String,Object> event=snapshot();event.put("event","http");

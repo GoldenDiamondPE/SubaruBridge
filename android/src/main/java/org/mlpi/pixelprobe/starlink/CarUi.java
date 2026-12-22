@@ -104,7 +104,9 @@ public final class CarUi {
                 .append(ids[i].equals(active) ? " current" : "").append("\" href=\"").append(HtmlView.escape(targets[i])).append("\">")
                 .append(icon(symbols[i])).append("<span>").append(labels[i]).append("</span></a>");
         values.put("pageTitle", HtmlView.escape(title)); values.put("brand", HtmlView.escape(p("brand")));
-        values.put("css", asset("theme-" + theme + ".css")); values.put("theme", theme); values.put("layout", layout);
+        values.put("css", asset("theme-" + theme + ".css")
+                + "\n#dock-developer,#advanced-browser{display:none}");
+        values.put("theme", theme); values.put("layout", layout);
         values.put("dock", dock.toString()); values.put("devCurrent", "developer".equals(active) ? "current" : "");
         values.put("toolsIcon", icon("tools")); values.put("body", body);
         return template("shell", values);
@@ -112,34 +114,52 @@ public final class CarUi {
     public String home(String run) throws IOException {
         Map<String, String> values = urls(run);
         StringBuilder tiles = new StringBuilder();
-        int count = Integer.parseInt(p("app.count"));
-        java.util.List<Integer> order = new java.util.ArrayList<>();
-        for (int i=0;i<count;i++) order.add(i);
-        if (context.getSharedPreferences("subarubridge-apps",Context.MODE_PRIVATE).getBoolean("navigationFirst",false)) {
-            for(int i=0;i<count;i++)if(p("app."+i+".id").equals("navigation")){order.remove(Integer.valueOf(i));order.add(0,i);break;}
-        }
-        for (int i : order) {
-            String key = "app." + i + ".";
+        Map<String, String> cards = cards();
+        DashboardLayout chosen = new DashboardLayout(context, new java.util.ArrayList<>(cards.keySet()));
+        for (String id : chosen.order) {
+            if (!chosen.visible(id)) continue;
+            String key = cards.get(id);
             Map<String, String> tile = new LinkedHashMap<String, String>();
             for (String field : new String[] {"id", "tone", "title", "subtitle"}) tile.put(field, HtmlView.escape(p(key + field)));
             tile.put("url", PREFIX + "apps/" + p(key + "id"));
             tile.put("icon", icon(p(key + "icon"))); tiles.append(template("tile", tile));
         }
-        values.put("tiles", tiles.toString()); values.put("arrowIcon", icon("arrow"));
+        values.put("tiles", tiles.length() == 0
+                ? "<p class=\"muted\">No cards shown. Change your dashboard cards on the phone.</p>"
+                : tiles.toString());
+        values.put("arrowIcon", icon("arrow"));
         android.os.BatteryManager battery=context.getSystemService(android.os.BatteryManager.class);
         int capacity=battery==null?-1:battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
         values.put("clock","<span id=\"phone-clock\">"+HtmlView.escape(new SimpleDateFormat("h:mm:ss a",Locale.getDefault()).format(new Date()))+"</span>");
         values.put("battery",capacity<0 || capacity>100 ? "Unavailable" : capacity+"%");
         for (String field : new String[] {"eyebrow", "homeTitle", "homeSubtitle"}) values.put(field, HtmlView.escape(p(field)));
         AppleMediaClient iphone=AppleMediaClient.get(context);
-        if(iphone.alerts(true).stream().anyMatch(a->a.category==1))values.put("homeSubtitle","Incoming iPhone call · open Phone");
-        else {int messages=iphone.alerts(false).size();if(messages>0)values.put("homeSubtitle","iPhone: "+messages+" message alert"+(messages==1?"":"s")+" · open Messages");}
+        if(chosen.visible("calls") && iphone.alerts(true).stream().anyMatch(a->a.category==1))values.put("homeSubtitle","Incoming iPhone call · open Phone");
+        else if(chosen.visible("messages")) {int messages=iphone.alerts(false).size();if(messages>0)values.put("homeSubtitle","iPhone: "+messages+" message alert"+(messages==1?"":"s")+" · open Messages");}
         // The car browser runs this script-free page as a long-lived document. Refresh
         // its read-only snapshot, including seconds, so progress is visible without
         // navigating away. POST results never contain an automatic refresh.
         String page = frame("Home", template("home", values), "home", run);
         return page.replace("</head>", "<meta http-equiv=\"refresh\" content=\"10;url="
                 + HtmlView.escape(url("dashboard", run)) + "\"></head>");
+    }
+
+    private Map<String, String> cards() throws IOException {
+        Map<String, String> result = new LinkedHashMap<>();
+        int count = Integer.parseInt(p("app.count"));
+        for (int i = 0; i < count; i++) {
+            String key = "app." + i + ".";
+            result.put(p(key + "id"), key);
+        }
+        return result;
+    }
+
+    Map<String, String> cardTitles() throws IOException {
+        Map<String, String> titles = cards();
+        for (Map.Entry<String, String> entry : titles.entrySet()) {
+            entry.setValue(p(entry.getValue() + "title"));
+        }
+        return titles;
     }
     public String app(String title,String subtitle,String content,String id) throws IOException {
         Map<String,String> values=urls(null);values.put("title",HtmlView.escape(title));values.put("subtitle",HtmlView.escape(subtitle));

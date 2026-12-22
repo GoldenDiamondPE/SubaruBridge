@@ -1,5 +1,16 @@
 # Changes
 
+## 0.66.0 Android — setup and dashboard checks
+
+- Add guided connection setup, a dashboard preview and direct access to Garage.
+- Let drivers reorder or hide dashboard cards. Music and navigation integrations
+  default to off unless explicitly enabled.
+- Track display confirmation for each Bluetooth session and provide a support
+  summary with connection counters. A local report reader separates phone
+  preview events from Bluetooth requests.
+- Check the package, version, release flags and signing certificate before
+  staging an Android installer.
+
 ## 0.66.0 iOS — direct connection investigation
 
 - Connect the shared Rust packet engine to an OS-authorized accessory stream,

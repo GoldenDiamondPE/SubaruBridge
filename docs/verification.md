@@ -5,6 +5,24 @@ title: Verified results
 
 # Verified results
 
+## Android 0.66.0 on the Pixel 6
+
+The locally signed release candidate updated 0.65-dev in place. The installed
+package reported version code 66. Bluetooth permission remained granted and
+the foreground STARLINK service returned to **Ready to connect**.
+
+On the physical Pixel, the dashboard preview advanced by ten seconds without
+manual refresh. Three separate taps on **Send test touch** produced counts
+of 1, 2 and 3. The app was returned to Home, ready for the next car test.
+
+The earlier vehicle recording included successful Bluetooth launcher lookup,
+timestamp and launcher POST responses. It contained no accepted touch event
+or subsequent dashboard GET in the recorded window. That leaves the cause of
+the original freeze unresolved. Verify refresh, touch and reconnect on the
+parked head unit before claiming a fix. To compare a new report locally, run
+`python scripts/summarize_starlink_report.py PATH_TO_REPORT.zip` and keep the
+original report private.
+
 ## Direct iPhone connection candidate 0.66 — 2026-11-29
 
 The original Android startup was rechecked from the retained private November 25
@@ -25,7 +43,8 @@ Comparison with Android also found that an iOS preview-listener construction
 failure could leave the accessory handler unset. The handler is now assigned
 before that optional listener is constructed, matching Android's independence.
 
-The native iPhone simulator run covered nine UI journeys. Seven passed initially;
+GitHub Actions [passed all 42 component tests and nine simulator journeys](https://github.com/GoldenDiamondPE/SubaruBridge/actions/runs/46349313778)
+on the iOS candidate. In the earlier local run, seven journeys passed initially,
 the new direct panel required scrolling to its offscreen empty-state row, and
 the existing Garage automation missed the padded edge of a native switch. The
 test harness now scrolls before checking and taps the switch center. Both focused

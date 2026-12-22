@@ -19,22 +19,29 @@ import org.mlpi.pixelprobe.R;
 import org.json.JSONObject;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Map;
 
 /** Everyday connection controls and the same editable dashboard as the car. */
 public final class StarlinkActivity extends Activity {
     private static final int NEARBY = 52, ENABLE_BT = 53;
     private static final String HOME_PATH = "/subarubridge-diag/dashboard";
+    private static final String CHECK_PATH = "/subarubridge-diag/basic?screen=1";
+    private static final String COMPATIBILITY = "Release testing targets the Fujitsu Ten FB856UM "
+            + "in the 2017 Subaru Legacy. The current build still needs its parked-car check. "
+            + "Treat other head units as unverified. Dashboard preview and Garage work without a car.";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences preferences;
     private PhonePalette palette;
     private LinearLayout root, pageHost;
     private TextView statusTitle, statusDetail, details;
     private View statusDot;
-    private Button primary, pauseButton, exportButton;
+    private Button primary, pauseButton, exportButton, confirmDisplay;
     private WebView preview;
     private int tab;
     private String previewPath = HOME_PATH, localIssue;
-    private boolean showConnectionDetails;
+    private boolean showConnectionDetails, displayConfirmed;
+    private long displaySession = -1;
     private boolean coreReady, resumed, permissionInFlight, enableInFlight;
     private boolean paused, bluetoothPrompted, startRequested, exporting, receiverRegistered, manualSetup, stoppedSinceResume;
     private long lastStart;
@@ -67,6 +74,11 @@ public final class StarlinkActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         preferences = getSharedPreferences("subarubridge-connection", MODE_PRIVATE);
+        if (!preferences.contains("introSeen")
+                && (preferences.contains("askedNearby") || preferences.contains("automatic")
+                || preferences.contains("pausedByUser"))) {
+            preferences.edit().putBoolean("introSeen", true).apply();
+        }
         palette = new PhonePalette(this);
         if (saved != null) {
             tab = saved.getInt("tab");
@@ -143,7 +155,7 @@ public final class StarlinkActivity extends Activity {
 
     private void buildUi() {
         if (preview != null) { preview.stopLoading(); preview.destroy(); preview = null; }
-        statusTitle = null; statusDetail = null; statusDot = null; primary = null; details = null; pauseButton = null; exportButton = null;
+        statusTitle = null; statusDetail = null; statusDot = null; primary = null; details = null; pauseButton = null; exportButton = null; confirmDisplay = null;
         root = column(); root.setBackgroundColor(palette.background);
         palette.applyWindow(this);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -182,6 +194,12 @@ public final class StarlinkActivity extends Activity {
     }
     private void home(LinearLayout page) {
         heading(page, palette.brand, "Your car, connected. Your records, on this phone.");
+        if (!preferences.getBoolean("introSeen", false)) {
+            add(page, button("Connect to my Subaru", View.NO_ID, true, this::connectionGuide));
+            gap(page, 8); add(page, button("Try the dashboard", View.NO_ID, false, () -> showDashboard(HOME_PATH)));
+            gap(page, 8); add(page, button("Open Garage", View.NO_ID, false, this::openGarage));
+            return;
+        }
         LinearLayout connection = card(page); connection.setPadding(dp(18), dp(18), dp(18), dp(18));
         LinearLayout titleLine = new LinearLayout(this); titleLine.setGravity(Gravity.CENTER_VERTICAL);
         statusDot = new View(this); titleLine.addView(statusDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
@@ -190,19 +208,108 @@ public final class StarlinkActivity extends Activity {
         titleLine.addView(statusTitle, new LinearLayout.LayoutParams(0, -2, 1)); add(connection, titleLine);
         gap(connection, 12); statusDetail = text("", 15, palette.muted, false); statusDetail.setId(R.id.phone_connection_detail); add(connection, statusDetail);
         gap(connection, 20); primary = button("Open dashboard", R.id.phone_primary_action, true, this::primaryAction); add(connection, primary);
+        gap(connection, 8);
+        confirmDisplay = button("Confirm dashboard appeared", View.NO_ID, false, this::confirmDashboard);
+        add(connection, confirmDisplay);
+        gap(connection, 8); add(connection, button("Test my connection", View.NO_ID, false, () -> showDashboard(CHECK_PATH)));
+        gap(connection, 8); add(connection, button("Copy support summary", View.NO_ID, false, this::copySupportSummary));
         section(page, "Your workspace");
         LinearLayout shortcuts = card(page);
-        row(shortcuts, "Garage & maintenance", "Mileage, service history, fuel and costs", "home", R.id.phone_garage, () -> startActivity(new Intent(this, GarageActivity.class)));
+        row(shortcuts, "Garage & maintenance", "Mileage, service history, fuel and costs", "home", R.id.phone_garage, this::openGarage);
+        divider(shortcuts);
+        row(shortcuts, "Dashboard cards", "Choose which cards appear and in what order", "grid", View.NO_ID, this::customizeCards);
         divider(shortcuts);
         row(shortcuts, "Apps & integrations", "Music, directions, calls and notifications", "grid", View.NO_ID, () -> startActivity(new Intent(this, IntegrationsActivity.class)));
         divider(shortcuts); row(shortcuts, "Appearance", "A shared look for phone and car", "appearance", View.NO_ID, () -> showDashboard("/subarubridge-diag/settings"));
         divider(shortcuts); row(shortcuts, "Record & diagnose", "Connection checks and private recordings", "tools", R.id.phone_recorder, () -> startActivity(new Intent(this, DeveloperActivity.class)));
         if(PhoneIntegrations.get(this).pending()!=null){gap(page,12);add(page,button("Review phone action",View.NO_ID,false,()->startActivity(new Intent(this,PhoneActionActivity.class))));}
         section(page,"Connect to your Subaru");
-        add(page,text("1. Pair this phone in Bluetooth settings.\n2. Leave SubaruBridge ready.\n3. Open Apps → STARLINK on the parked car.",15,palette.muted,false));
+        add(page,button("Compatibility & setup",View.NO_ID,false,this::connectionGuide));
         gap(page,12);add(page,button("Bluetooth settings",R.id.phone_pair,false,this::pair));
         gap(page,12);add(page,text("Everything runs on this phone. No computer or original STARLINK app is needed.",14,palette.muted,false));
-        gap(page, 18); add(page, text("Development preview · in-car validation pending", 12, palette.muted, false));
+    }
+    private void openGarage() { startActivity(new Intent(this, GarageActivity.class)); }
+
+    private void connectionGuide() {
+        new android.app.AlertDialog.Builder(this).setTitle("Connect to my Subaru")
+                .setMessage(COMPATIBILITY + "\n\n1. Park and pair this phone in the car's Bluetooth settings."
+                        + "\n2. Allow Nearby devices when asked and wait for Ready to connect."
+                        + "\n3. Open Apps → STARLINK on the car. Check that the dashboard appears.")
+                .setNegativeButton("Close", null)
+                .setNeutralButton("Bluetooth settings", (dialog, which) -> pair())
+                .setPositiveButton("Set up connection", (dialog, which) -> {
+                    preferences.edit().putBoolean("introSeen", true).putBoolean("automatic", true).apply();
+                    tab = 0;
+                    buildUi();
+                    begin(true);
+                }).show();
+    }
+
+    private void customizeCards() {
+        try {
+            Map<String, String> titles = new CarUi(this).cardTitles();
+            DashboardLayout chosen = new DashboardLayout(this, new ArrayList<>(titles.keySet()));
+            openCardEditor(titles, chosen);
+        } catch (IOException unavailable) {
+            Toast.makeText(this, "Dashboard cards could not load.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openCardEditor(Map<String, String> titles, DashboardLayout chosen) {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = column();
+        list.setPadding(dp(16), dp(12), dp(16), dp(12));
+        scroll.addView(list);
+        renderCardEditor(list, titles, chosen);
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setTitle("Dashboard cards")
+                .setView(scroll).setNegativeButton("Cancel", null)
+                .setNeutralButton("Restore defaults", null).setPositiveButton("Save and preview", null).create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                chosen.reset();
+                renderCardEditor(list, titles, chosen);
+            });
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                if (!chosen.save()) {
+                    Toast.makeText(this, "Dashboard cards could not be saved.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                dialog.dismiss();
+                showDashboard(HOME_PATH);
+            });
+        });
+        dialog.show();
+    }
+
+    private void renderCardEditor(LinearLayout list, Map<String, String> titles, DashboardLayout chosen) {
+        list.removeAllViews();
+        for (int i = 0; i < chosen.order.size(); i++) {
+            int index = i;
+            String id = chosen.order.get(i), title = titles.get(id);
+            LinearLayout controls = new LinearLayout(this);
+            controls.setGravity(Gravity.CENTER_VERTICAL);
+            CheckBox visible = new CheckBox(this);
+            visible.setText(title);
+            visible.setMinHeight(dp(48));
+            visible.setChecked(chosen.visible(id));
+            visible.setOnCheckedChangeListener((v, checked) -> {
+                if (checked) chosen.hidden.remove(id); else chosen.hidden.add(id);
+            });
+            controls.addView(visible, new LinearLayout.LayoutParams(0, -2, 1));
+            for (int direction : new int[]{-1, 1}) {
+                int destination = index + direction;
+                Button move = new Button(this);
+                move.setText(direction < 0 ? "↑" : "↓");
+                move.setContentDescription("Move " + title + (direction < 0 ? " up" : " down"));
+                move.setEnabled(destination >= 0 && destination < chosen.order.size());
+                move.setOnClickListener(v -> {
+                    Collections.swap(chosen.order, index, destination);
+                    renderCardEditor(list, titles, chosen);
+                });
+                controls.addView(move, new LinearLayout.LayoutParams(dp(50), dp(48)));
+            }
+            add(list, controls);
+        }
     }
     private void tools(LinearLayout page) {
         heading(page, "Tools", "Connection settings, checks and private diagnostics.");
@@ -212,6 +319,7 @@ public final class StarlinkActivity extends Activity {
         add(words, text("Prepare Bluetooth when you open the app", 13, palette.muted, false)); autoRow.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
         Switch automatic = new Switch(this); automatic.setId(R.id.phone_auto_connect); automatic.setContentDescription("Connect on open"); automatic.setChecked(autoEnabled());
         automatic.setThumbTintList(ColorStateList.valueOf(palette.accent));
+        if (!preferences.getBoolean("introSeen", false)) automatic.setEnabled(false);
         automatic.setOnCheckedChangeListener((v, checked) -> {
             preferences.edit().putBoolean("automatic", checked).apply();
             paused = !checked; StarlinkService.pausedByUser(this,paused); startRequested = false;
@@ -221,6 +329,7 @@ public final class StarlinkActivity extends Activity {
         autoRow.addView(automatic); add(controls, autoRow);
         LinearLayout pauseArea = column(); pauseArea.setPadding(dp(16), 0, dp(16), dp(16));
         pauseButton = button("Pause connection", R.id.phone_pause, false, () -> {
+            if (!preferences.getBoolean("introSeen", false)) { connectionGuide(); return; }
             if (activeOrStarting()) { paused = true; StarlinkService.pausedByUser(this,true); startRequested = false; manualSetup = false; startService(new Intent(this, StarlinkService.class).setAction("PAUSE_SAVED")); }
             else { paused = false; startRequested = false; begin(true); }
             refreshStatus();
@@ -229,18 +338,20 @@ public final class StarlinkActivity extends Activity {
         LinearLayout diagnostics = card(page);
         row(diagnostics, "Record & diagnose", "Record a car test and inspect it on this phone", "tools", R.id.phone_developer, () -> startActivity(new Intent(this, DeveloperActivity.class)));
         divider(diagnostics);
-        row(diagnostics, "App integrations", "Permissions, favorites and dashboard order", "grid", View.NO_ID, () -> startActivity(new Intent(this, IntegrationsActivity.class)));
+        row(diagnostics, "App integrations", "Permissions and favorites", "grid", View.NO_ID, () -> startActivity(new Intent(this, IntegrationsActivity.class)));
         divider(diagnostics);
-        row(diagnostics, "Run connection check", "Four checks, confirmed on your phone", "check", View.NO_ID, () -> showDashboard("/subarubridge-diag/basic?screen=1"));
-        divider(diagnostics); row(diagnostics, "Head-unit tools", "Test state and editable UI files", "grid", View.NO_ID, () -> showDashboard("/subarubridge-diag/developer"));
+        row(diagnostics, "Dashboard cards", "Reorder, hide or restore cards", "grid", View.NO_ID, this::customizeCards);
+        divider(diagnostics);
+        row(diagnostics, "Test my connection", "Try the display and input checks on this phone", "check", View.NO_ID, () -> showDashboard(CHECK_PATH));
         divider(diagnostics); row(diagnostics, "Bluetooth settings", "Pairing and system connection controls", "link", View.NO_ID, this::pair);
         divider(diagnostics); row(diagnostics,"Review phone action","Confirm a prepared call, direction or reply","phone",View.NO_ID,()->startActivity(new Intent(this,PhoneActionActivity.class)));
         gap(page, 16); exportButton = button("Export private report", R.id.phone_export, true, this::exportReport); add(page, exportButton);
         gap(page, 9); add(page, text("Saved in Downloads. Reports contain app diagnostics; review them before sharing.", 13, palette.muted, false));
-        section(page, "Connection details");
-        Button expand=button(showConnectionDetails?"Hide technical details":"Show technical details",View.NO_ID,false,()->{showConnectionDetails=!showConnectionDetails;buildUi();});add(page,expand);gap(page,8);
+        section(page, "Advanced");
+        Button expand=button(showConnectionDetails?"Hide advanced tools":"Show advanced tools",View.NO_ID,false,()->{showConnectionDetails=!showConnectionDetails;buildUi();});add(page,expand);gap(page,8);
         LinearLayout info = card(page); info.setPadding(dp(16), dp(16), dp(16), dp(16));
         info.setVisibility(showConnectionDetails?View.VISIBLE:View.GONE);
+        add(info, button("Head-unit developer tools", View.NO_ID, false, () -> showDashboard("/subarubridge-diag/developer")));
         details = text("", 13, palette.muted, false); details.setId(R.id.phone_diagnostics); details.setTypeface(Typeface.MONOSPACE); details.setTextIsSelectable(true); add(info, details);
         gap(page, 16); add(page, text("SubaruBridge " + DiagnosticEngine.BUILD + " · original local services", 12, palette.muted, false));
     }
@@ -278,7 +389,7 @@ public final class StarlinkActivity extends Activity {
         try { return value.isEnabled() ? StartupPolicy.Need.READY : StartupPolicy.Need.BLUETOOTH_OFF; }
         catch (SecurityException denied) { return StartupPolicy.Need.NEARBY_PERMISSION; }
     }
-    private boolean autoEnabled() { return preferences.getBoolean("automatic", true); }
+    private boolean autoEnabled() { return preferences.getBoolean("introSeen", false) && preferences.getBoolean("automatic", true); }
     private boolean activeOrStarting() { return StarlinkService.running() || (startRequested && SystemClock.elapsedRealtime() - lastStart < 3000); }
     private void tryAutomatic() {
         if (!resumed || isFinishing()) return;
@@ -299,13 +410,8 @@ public final class StarlinkActivity extends Activity {
             if (explicit && asked && !shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT)) {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); return;
             }
-            ArrayList<String> permissions = new ArrayList<>();
-            if(Build.VERSION.SDK_INT>=31)permissions.add(Manifest.permission.BLUETOOTH_CONNECT);
-            if (Build.VERSION.SDK_INT >= 33 && !preferences.getBoolean("askedNotifications", false)) {
-                permissions.add(Manifest.permission.POST_NOTIFICATIONS); preferences.edit().putBoolean("askedNotifications", true).apply();
-            }
             preferences.edit().putBoolean("askedNearby", true).apply(); permissionInFlight = true;
-            requestPermissions(permissions.toArray(new String[0]), NEARBY); return;
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, NEARBY); return;
         }
         if (requirement == StartupPolicy.Need.BLUETOOTH_OFF) {
             if (!explicit && bluetoothPrompted) return;
@@ -330,6 +436,24 @@ public final class StarlinkActivity extends Activity {
     }
     private void pair() { try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (RuntimeException unavailable) { localIssue = "Bluetooth settings are unavailable on this device."; refreshStatus(); } }
     private void setText(TextView view, String value) { if (view != null && !value.contentEquals(view.getText())) view.setText(value); }
+    private void confirmDashboard() {
+        if (!StarlinkService.running() || !StarlinkService.state().startsWith("Active:")) return;
+        displaySession = LinkDiagnostics.connectionCount();
+        displayConfirmed = true;
+        refreshStatus();
+    }
+
+    private boolean dashboardConfirmed(String state) {
+        return displayConfirmed && StarlinkService.running() && state.startsWith("Active:")
+                && displaySession == LinkDiagnostics.connectionCount();
+    }
+
+    private void copySupportSummary() {
+        String state = StarlinkService.state();
+        String summary = LinkDiagnostics.supportSummary(Build.VERSION.SDK_INT, state, need(), dashboardConfirmed(state));
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("SubaruBridge support summary", summary));
+        Toast.makeText(this, "Support summary copied", Toast.LENGTH_SHORT).show();
+    }
     private void refreshStatus() {
         if (palette == null) return;
         paused=StarlinkService.pausedByUser(this);
@@ -340,9 +464,10 @@ public final class StarlinkActivity extends Activity {
         else if (requirement == StartupPolicy.Need.NO_BLUETOOTH) { title = "Preview available"; subtitle = "This device has no Bluetooth adapter. You can still explore the dashboard and tools."; action = "Open dashboard"; }
         else if (requirement == StartupPolicy.Need.NEARBY_PERMISSION) { title = "Allow Nearby devices"; subtitle = "SubaruBridge needs Bluetooth permission to connect to your paired Subaru."; action = "Continue setup"; }
         else if (requirement == StartupPolicy.Need.BLUETOOTH_OFF) { title = "Turn on Bluetooth"; subtitle = "Your dashboard will be ready as soon as Bluetooth is on."; action = "Turn on Bluetooth"; }
-        else if (active && raw.startsWith("Active:")) { title="STARLINK responding"; subtitle="Requests are arriving from the paired Bluetooth link. Check display and touch on the parked car."; action="Open dashboard"; dot=0xff30b86c; }
+        else if (active && raw.startsWith("Active:")) { title=dashboardConfirmed(raw) ? "Dashboard confirmed by you" : "STARLINK requests received"; subtitle="Check display and touch on the parked car."; action="Open dashboard"; dot=0xff30b86c; }
         else if (active && raw.startsWith("Waiting:")) { title="Waiting for Bluetooth"; subtitle="The connection service will resume when Bluetooth is on."; action="Turn on Bluetooth"; }
-        else if (active && raw.startsWith("Retrying:")) { title="Reconnecting…"; subtitle="The listener is recovering automatically. Close any other STARLINK listener apps."; action="Open dashboard"; dot=palette.accent; }
+        else if (active && (raw.startsWith("Retrying:") || raw.startsWith("Disconnected:"))) { title="Reconnecting…"; subtitle="The listener is recovering automatically. Close any other STARLINK listener apps."; action="Open dashboard"; dot=palette.accent; }
+        else if (active && raw.startsWith("Rejected:")) { title="Pair your Subaru"; subtitle="Open Bluetooth settings and pair with the car before opening STARLINK again."; action="Bluetooth settings"; }
         else if (active && raw.startsWith("Connected:")) { title = "Bluetooth connected"; subtitle = "Open STARLINK on your car to use the dashboard."; action = "Open dashboard"; dot = 0xff30b86c; }
         else if (active && raw.startsWith("Ready:")) { title = "Ready to connect"; subtitle = "Connect your car’s Bluetooth, then open Apps → STARLINK."; action = "Open dashboard"; dot = palette.accent; }
         else if (active || (startRequested && SystemClock.elapsedRealtime() - lastStart < 3000)) { title = "Preparing connection…"; subtitle = "Getting your local dashboard ready."; action = "Open dashboard"; dot = palette.accent; }
@@ -351,11 +476,13 @@ public final class StarlinkActivity extends Activity {
         if (localIssue != null) subtitle = localIssue;
         setText(statusTitle, title); setText(statusDetail, subtitle);
         if (statusDot != null) statusDot.setBackground(shape(dot, 5, false));
+        if (confirmDisplay != null) confirmDisplay.setVisibility(active && raw.startsWith("Active:") && !dashboardConfirmed(raw) ? View.VISIBLE : View.GONE);
         if (primary != null) {
             primary.setText(action);
             primary.setOnClickListener(v -> {
                 if (requirement == StartupPolicy.Need.NO_BLUETOOTH) showDashboard(HOME_PATH);
                 else if (requirement == StartupPolicy.Need.CORE_UNAVAILABLE) select(2);
+                else if (raw.startsWith("Rejected:")) pair();
                 else primaryAction();
             });
         }
@@ -377,7 +504,7 @@ public final class StarlinkActivity extends Activity {
     }
     private void openRequestedScreen() {
         String path=getIntent().getStringExtra("dashboardPath");
-        if("/subarubridge-diag/basic?screen=1".equals(path)){tab=1;previewPath=path;getIntent().removeExtra("dashboardPath");}
+        if(CHECK_PATH.equals(path)){tab=1;previewPath=path;getIntent().removeExtra("dashboardPath");}
     }
     private void back() { if (tab != 0) select(0); else finish(); }
     // API 30–32 hardware/legacy back. API 33+ uses the native dispatcher registered above.
@@ -386,8 +513,8 @@ public final class StarlinkActivity extends Activity {
     @Override public void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent); paused = StarlinkService.pausedByUser(this); startRequested = false;
         if(intent.hasExtra("dashboardPath")){openRequestedScreen();buildUi();}
-        if (intent.getBooleanExtra("start", false)) begin(true);
-        else handler.postDelayed(() -> { if (autoEnabled() && !isFinishing()) begin(false); }, 200);
+        if (intent.getBooleanExtra("start", false) && preferences.getBoolean("introSeen", false)) begin(true);
+        else handler.postDelayed(this::tryAutomatic, 200);
     }
     @Override public void onResume() {
         super.onResume(); resumed = true;
@@ -403,7 +530,10 @@ public final class StarlinkActivity extends Activity {
         handler.post(refresh); handler.postDelayed(() -> {
             if (manualSetup && need() == StartupPolicy.Need.READY) begin(true); else tryAutomatic();
         }, 200);
-        if (getIntent().getBooleanExtra("start", false)) { getIntent().removeExtra("start"); begin(true); }
+        if (getIntent().getBooleanExtra("start", false)) {
+            getIntent().removeExtra("start");
+            if (preferences.getBoolean("introSeen", false)) begin(true);
+        }
     }
     @Override public void onPause() { resumed = false; handler.removeCallbacks(refresh); if (receiverRegistered) { unregisterReceiver(bluetoothState); receiverRegistered = false; } super.onPause(); }
     @Override public void onStop() { stoppedSinceResume=true;super.onStop(); }

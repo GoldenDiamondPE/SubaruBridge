@@ -1,6 +1,7 @@
 plugins { id 'com.android.application' version '9.2.0' }
 
 def hostPython = System.getenv('MLPI_BUILD_PYTHON') ?: 'python3'
+def retainedSigningStore = providers.environmentVariable('SUBARUBRIDGE_RELEASE_STORE').orNull
 def sharedUi = tasks.register('prepareStarlinkUi', Exec) {
     inputs.dir('headunit-ui'); inputs.file('../scripts/compile_car_ui.py')
     outputs.dir(layout.buildDirectory.dir('generated/starlinkAssets'))
@@ -30,17 +31,27 @@ android {
         applicationId 'org.subarubridge.app'
         minSdk 30
         targetSdk 36
-        versionCode 65
-        versionName '0.65-dev'
+        versionCode 66
+        versionName '0.66.0'
         testInstrumentationRunner 'org.mlpi.pixelprobe.starlink.BridgeCoreSmoke'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
     externalNativeBuild { ndkBuild { path file('src/main/jni/Android.mk') } }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (retainedSigningStore) {
+            retained {
+                storeFile file(retainedSigningStore)
+                storePassword providers.environmentVariable('SUBARUBRIDGE_RELEASE_STORE_PASSWORD').get()
+                keyAlias providers.environmentVariable('SUBARUBRIDGE_RELEASE_ALIAS').get()
+                keyPassword providers.environmentVariable('SUBARUBRIDGE_RELEASE_KEY_PASSWORD').get()
+            }
+        }
+    }
     buildTypes {
         release {
-            // Development previews retain the existing install key so owner data survives an update.
-            // Distributors should use their own private signing configuration.
-            signingConfig signingConfigs.debug
+            // CI previews use a runner key. The release packager enforces the retained signer.
+            signingConfig retainedSigningStore ? signingConfigs.retained : signingConfigs.debug
             debuggable false
         }
     }

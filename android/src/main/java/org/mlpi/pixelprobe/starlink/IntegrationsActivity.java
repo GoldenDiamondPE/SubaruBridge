@@ -79,7 +79,6 @@ public final class IntegrationsActivity extends Activity {
         toggle("messages","Share Android messages","Show recent Android message notifications while unlocked. Off by default; content stays out of reports.");
         toggle("notifications","Share Android notifications","Show up to 20 recent Android app notifications while unlocked. Android may withhold sensitive content; secret notifications are excluded.");
         toggle("ongoing","Include ongoing notifications","Also show persistent notifications, such as background app activity.");
-        toggle("navigationFirst","Navigation first","Place Maps first on your dashboard.");
         button("How your data is used",()->new AlertDialog.Builder(this).setTitle("Your dashboard data").setMessage("Notification content stays in memory for up to 30 minutes and is excluded from reports. Sharing is off by default and only available while this phone is unlocked. Android may withhold sensitive content.\n\nMaps shows direction text rather than an embedded map. Calls and new messages open the phone's normal apps. Existing-message replies require confirmation on this phone. Audio uses normal Bluetooth pairing.").setPositiveButton("Done",null).show());
         label("Phone favorites",22);
         EditText number=field("number","Favorite phone number",32,InputType.TYPE_CLASS_PHONE);

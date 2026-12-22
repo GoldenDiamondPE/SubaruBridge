@@ -33,6 +33,7 @@ public final class BridgeCoreSmoke extends Instrumentation {
         if(code==Activity.RESULT_OK){try{CompanionChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("companion","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{AncsChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("ancs","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{RecorderChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("recorder","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
+        if(code==Activity.RESULT_OK){try{ReleaseExperienceChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("releaseExperience","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK){try{ConnectionChecks.run(this,getTargetContext(),result);}catch(Throwable error){result.putString("connection","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK && apps){try{AppIntegrationChecks.run(getTargetContext(),result);}catch(Throwable error){result.putString("apps","FAIL: "+error);code=Activity.RESULT_CANCELED;}}
         if(code==Activity.RESULT_OK) {

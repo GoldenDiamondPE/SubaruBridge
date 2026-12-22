@@ -23,7 +23,7 @@ function finish(ok,value){fs.write(output+'.json',JSON.stringify({passed:ok,resu
 function inspect(){return page.evaluate(function(){
  function box(e){var r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};}
  var main=document.querySelector('.workspace'),dock=document.querySelector('.dock');
- var links=Array.prototype.map.call(document.querySelectorAll('a'),function(e){var r=e.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,hit=document.elementFromPoint(x,y);while(hit&&hit.tagName.toLowerCase()!=='a')hit=hit.parentNode;return {id:e.id,box:box(e),hit:hit===e};});
+ var links=Array.prototype.filter.call(document.querySelectorAll('a'),function(e){return e.offsetWidth&&e.offsetHeight;}).map(function(e){var r=e.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,hit=document.elementFromPoint(x,y);while(hit&&hit.nodeType===1&&hit.tagName.toLowerCase()!=='a')hit=hit.parentNode;return {id:e.id,box:box(e),hit:hit===e};});
  return {viewport:[window.innerWidth,window.innerHeight],scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],mainDisplay:window.getComputedStyle(main).display,main:box(main),dock:box(dock),links:links,scripts:document.getElementsByTagName('script').length};
 });}
 function tap(id){
