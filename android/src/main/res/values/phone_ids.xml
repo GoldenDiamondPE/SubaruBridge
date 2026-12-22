@@ -67,6 +67,11 @@
     <item name="garage_reset_interval" type="id" />
     <item name="phone_dashboard" type="id" />
     <item name="phone_tools" type="id" />
+    <item name="testing_directions" type="id" />
+    <item name="testing_step" type="id" />
+    <item name="testing_recorder" type="id" />
+    <item name="testing_previous" type="id" />
+    <item name="testing_next" type="id" />
     <item name="phone_connection_status" type="id" />
     <item name="phone_connection_detail" type="id" />
     <item name="phone_primary_action" type="id" />

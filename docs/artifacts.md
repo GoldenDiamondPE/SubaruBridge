@@ -5,10 +5,10 @@ title: Download builds and setup directions
 
 # Download the latest companion builds
 
-For the signed Android 0.66.1 candidate and upcoming GitHub Release workflow,
+For the signed Android 0.66.2 candidate and upcoming GitHub Release workflow,
 see [installation, compatibility and support](android-github-release.md).
 
-Android 0.66.1 and iOS 0.66.0 development candidates are on `feature/iphone-companion-061`.
+Android 0.66.2 and iOS 0.66.0 development candidates are on `feature/iphone-companion-061`.
 GitHub Actions builds Android, iOS and the matching source/directions from each
 commit. These are experimental development builds, not proof of phone/car
 compatibility. A new source commit is not a downloadable build until its job
@@ -26,7 +26,7 @@ succeeds and uploads the artifact.
 
 | Artifact | Contents |
 | --- | --- |
-| `SubaruBridge-android-0.66.1` | Normal APK, debug APK, test APK, directions and SHA-256 checksums |
+| `SubaruBridge-android-0.66.2` | Normal APK, debug APK, test APK, directions and SHA-256 checksums |
 | `SubaruBridge-ios-0.66.0-requires-signing` | Device arm64 IPA requiring your signing/provisioning, directions and checksums |
 | `SubaruBridge-source-and-directions` | Complete original source ZIP, build directions and phone setup guide |
 | `ios-simulator-preview` | Simulator Home screenshot; not a phone/car test |
@@ -38,7 +38,7 @@ are separate and must not be mistaken for the newest development build.
 
 ## Install Android
 
-For a fresh CI installation, use `SubaruBridge-0.66.1-android-ci.apk`. Allow installation
+For a fresh CI installation, use `SubaruBridge-0.66.2-android-ci.apk`. Allow installation
 from your browser/file manager only when Android asks. It runs on Android 11 or
 later, with arm64 and x86_64 included. The Pixel 6 is a target device.
 

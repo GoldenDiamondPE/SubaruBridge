@@ -39,6 +39,8 @@ public final class StarlinkActivity extends Activity {
     private Button primary, pauseButton, exportButton, confirmDisplay;
     private WebView preview;
     private int tab;
+    private int testingStep = -1;
+    private TextView recorderState;
     private String previewPath = HOME_PATH, localIssue;
     private boolean showConnectionDetails, displayConfirmed;
     private long displaySession = -1;
@@ -82,6 +84,8 @@ public final class StarlinkActivity extends Activity {
         palette = new PhonePalette(this);
         if (saved != null) {
             tab = saved.getInt("tab");
+            int step = saved.getInt("testingStep", -1);
+            if (tab == 2 && step >= 0 && step < TestingGuide.STEPS.size()) testingStep = step;
             previewPath = saved.getString("previewPath", HOME_PATH);
             paused = saved.getBoolean("paused");
             bluetoothPrompted = saved.getBoolean("bluetoothPrompted");
@@ -154,6 +158,7 @@ public final class StarlinkActivity extends Activity {
     }
 
     private void buildUi() {
+        recorderState = null;
         if (preview != null) { preview.stopLoading(); preview.destroy(); preview = null; }
         statusTitle = null; statusDetail = null; statusDot = null; primary = null; details = null; pauseButton = null; exportButton = null; confirmDisplay = null;
         root = column(); root.setBackgroundColor(palette.background);
@@ -184,11 +189,22 @@ public final class StarlinkActivity extends Activity {
         if (tab == 1) dashboard(); else {
             ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setClipToPadding(false);
             LinearLayout page = column(); page.setPadding(dp(20), dp(18), dp(20), dp(24)); scroll.addView(page);
-            add(pageHost, scroll); if (tab == 0) home(page); else tools(page);
+            if (tab == 2 && testingStep >= 0) {
+                pageHost.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+                testingDirections(page);
+            } else {
+                add(pageHost, scroll); if (tab == 0) home(page); else tools(page);
+            }
         }
         refreshStatus();
     }
-    private void select(int selected) { if (tab != selected) { tab = selected; buildUi(); } }
+    private void select(int selected) {
+        if (tab != selected || testingStep >= 0) {
+            testingStep = -1;
+            tab = selected;
+            buildUi();
+        }
+    }
     private void showDashboard(String path) {
         previewPath = path; if (tab == 1 && preview != null) preview.loadUrl(local(path)); else { tab = 1; buildUi(); }
     }
@@ -311,8 +327,63 @@ public final class StarlinkActivity extends Activity {
             add(list, controls);
         }
     }
+    private void showTestingStep(int index) {
+        testingStep = index >= 0 && index < TestingGuide.STEPS.size() ? index : -1;
+        buildUi();
+    }
+
+    private void testingDirections(LinearLayout page) {
+        TestingGuide.Step step = TestingGuide.STEPS.get(testingStep);
+        int count = TestingGuide.STEPS.size();
+        String progress = "Directions for testing  ·  " + (testingStep + 1) + " of " + count;
+        TextView label = text(progress, 14, palette.accent, true);
+        label.setId(R.id.testing_step);
+        add(page, label);
+        gap(page, 8);
+        TextView title = text(step.title, 26, palette.text, true);
+        title.setAccessibilityHeading(true);
+        page.setAccessibilityPaneTitle(step.title);
+        add(page, title);
+        gap(page, 14);
+        if (step.pixel) {
+            LinearLayout recorder = card(page);
+            recorderState = text("", 14, palette.muted, true);
+            recorderState.setPadding(dp(16), dp(12), dp(16), 0);
+            recorderState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            add(recorder, recorderState);
+            add(recorder, button("Record & diagnose", R.id.testing_recorder, false,
+                    () -> startActivity(new Intent(this, DeveloperActivity.class))));
+            gap(page, 12);
+        }
+        LinearLayout steps = card(page);
+        for (int index = 0; index < step.instructions.length; index++) {
+            if (index > 0) divider(steps);
+            LinearLayout line = new LinearLayout(this);
+            line.setPadding(dp(14), dp(14), dp(14), dp(14));
+            line.addView(text(String.valueOf(index + 1), 16, palette.accent, true),
+                    new LinearLayout.LayoutParams(dp(28), -2));
+            line.addView(text(step.instructions[index], 16, palette.text, false),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            add(steps, line);
+        }
+        gap(page, 14);
+        add(page, text(step.note, 15, palette.muted, false));
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setPadding(dp(20), dp(8), dp(20), dp(10));
+        actions.addView(button(testingStep == 0 ? "Tools" : "Previous", R.id.testing_previous,
+                false, () -> showTestingStep(testingStep - 1)), new LinearLayout.LayoutParams(0, -2, 1));
+        actions.addView(new View(this), new LinearLayout.LayoutParams(dp(10), 1));
+        actions.addView(button(testingStep == count - 1 ? "Back to Tools" : "Next", R.id.testing_next,
+                true, () -> showTestingStep(testingStep + 1)), new LinearLayout.LayoutParams(0, -2, 1));
+        add(pageHost, actions);
+    }
+
     private void tools(LinearLayout page) {
         heading(page, "Tools", "Connection settings, checks and private diagnostics.");
+        row(card(page), "Directions for testing", "Parked checks for the Pixel and iPhone",
+                "check", R.id.testing_directions, () -> showTestingStep(0));
+        gap(page, 14);
         LinearLayout controls = card(page);
         LinearLayout autoRow = new LinearLayout(this); autoRow.setGravity(Gravity.CENTER_VERTICAL); autoRow.setPadding(dp(16), dp(15), dp(16), dp(15));
         LinearLayout words = column(); add(words, text("Connect on open", 16, palette.text, false)); gap(words, 4);
@@ -456,6 +527,9 @@ public final class StarlinkActivity extends Activity {
     }
     private void refreshStatus() {
         if (palette == null) return;
+        if (recorderState != null) {
+            setText(recorderState, SessionRecorder.get(this).recording() ? "Recording" : "Recorder off");
+        }
         paused=StarlinkService.pausedByUser(this);
         StartupPolicy.Need requirement = need();
         String title, subtitle, action; boolean active = StarlinkService.running(); String raw = StarlinkService.state();
@@ -504,9 +578,13 @@ public final class StarlinkActivity extends Activity {
     }
     private void openRequestedScreen() {
         String path=getIntent().getStringExtra("dashboardPath");
-        if(CHECK_PATH.equals(path)){tab=1;previewPath=path;getIntent().removeExtra("dashboardPath");}
+        if(CHECK_PATH.equals(path)){testingStep=-1;tab=1;previewPath=path;getIntent().removeExtra("dashboardPath");}
     }
-    private void back() { if (tab != 0) select(0); else finish(); }
+    private void back() {
+        if (testingStep >= 0) select(2);
+        else if (tab != 0) select(0);
+        else finish();
+    }
     // API 30–32 hardware/legacy back. API 33+ uses the native dispatcher registered above.
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { back(); }
@@ -538,6 +616,7 @@ public final class StarlinkActivity extends Activity {
     @Override public void onPause() { resumed = false; handler.removeCallbacks(refresh); if (receiverRegistered) { unregisterReceiver(bluetoothState); receiverRegistered = false; } super.onPause(); }
     @Override public void onStop() { stoppedSinceResume=true;super.onStop(); }
     @Override public void onSaveInstanceState(Bundle out) {
+        out.putInt("testingStep", testingStep);
         out.putInt("tab", tab); out.putString("previewPath", previewPath); out.putBoolean("paused", paused); out.putBoolean("bluetoothPrompted", bluetoothPrompted);
         out.putBoolean("permissionInFlight", permissionInFlight); out.putBoolean("enableInFlight", enableInFlight); super.onSaveInstanceState(out);
         out.putBoolean("manualSetup", manualSetup);

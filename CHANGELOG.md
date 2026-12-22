@@ -1,5 +1,12 @@
 # Changes
 
+## 0.66.2 Android — directions for testing
+
+- Open the offline parked test guide from the top of Tools. The Pixel steps
+  show recording status and open the recorder without losing your place.
+- Check the clock, touchscreen, colors and both reconnect scenarios. Separate
+  iPhone steps explain how to inspect USB and Bluetooth data accessories.
+
 ## 0.66.1 Android — dashboard visibility
 
 - Give each app a distinct icon color and make the selected sidebar item easier to see.

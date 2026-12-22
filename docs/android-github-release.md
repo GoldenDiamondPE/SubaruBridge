@@ -1,4 +1,4 @@
-# SubaruBridge 0.66.1 for Android
+# SubaruBridge 0.66.2 for Android
 
 **Release candidate. Current in-car verification is pending.**
 
@@ -13,7 +13,7 @@ dashboard preview work without an account, a car, or Bluetooth permissions.
   Earlier software displayed the dashboard on that unit. This build still
   needs the physical display, touch, refresh, and reconnect checks. Other
   head units are unverified.
-- Download `SubaruBridge-0.66.1-android.apk` and `SHA256SUMS.txt` from the
+- Download `SubaruBridge-0.66.2-android.apk` and `SHA256SUMS.txt` from the
   same GitHub release. Verify the file digest before opening the APK.
 - When Android prompts you, permit installation from the specific browser
   or file manager that opened the APK. You can revoke that permission after
@@ -56,6 +56,14 @@ stage and aggregate Bluetooth counters. A public issue should include this
 summary, the head-unit model, and the step that failed. Review any text before
 posting. Keep private recorder ZIPs, notification content, phone numbers,
 vehicle identifiers, and raw captures out of public issues.
+
+## Directions for testing
+
+On the Pixel, open **Tools → Directions for testing** for the offline guide.
+The first four pages link to **Record & diagnose**. Use Android Back to return
+to the current step. Save one recording for startup, touch and colors, then
+one for each reconnect test. The last two pages cover iPhone USB and Bluetooth
+accessory discovery. The guide never starts a recording automatically.
 
 ## Candidate acceptance
 

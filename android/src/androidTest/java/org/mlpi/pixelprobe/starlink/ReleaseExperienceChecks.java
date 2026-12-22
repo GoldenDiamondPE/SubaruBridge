@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
+import org.mlpi.pixelprobe.R;
 import java.util.Collections;
 import java.util.List;
 
@@ -73,6 +75,16 @@ final class ReleaseExperienceChecks {
             instrument.runOnMainSync(() -> {
                 check(screen.findViewById(org.mlpi.pixelprobe.R.id.phone_primary_action) == null,
                         "Fresh launch bypassed guided setup");
+                screen.findViewById(R.id.phone_tools).performClick();
+                screen.findViewById(R.id.testing_directions).performClick();
+                for (int step = 1; step <= 6; step++) {
+                    TextView progress = screen.findViewById(R.id.testing_step);
+                    check(progress.getText().toString().endsWith(step + " of 6"), "Guide order");
+                    check((screen.findViewById(R.id.testing_recorder) != null) == (step <= 4),
+                            "Recorder shortcut should only appear on Pixel steps");
+                    screen.findViewById(R.id.testing_next).performClick();
+                }
+                check(screen.findViewById(R.id.testing_directions) != null, "Guide did not return to Tools");
                 screen.findViewById(org.mlpi.pixelprobe.R.id.phone_dashboard).performClick();
                 View preview = screen.findViewById(org.mlpi.pixelprobe.R.id.phone_preview);
                 check(preview != null, "Preview unavailable before Bluetooth setup");
