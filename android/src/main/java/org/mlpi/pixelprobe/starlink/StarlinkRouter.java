@@ -23,6 +23,20 @@ public final class StarlinkRouter {
     private final DashboardApps apps;
     private final String instance = UUID.randomUUID().toString();
     private final ThreadLocal<String> requestSource=ThreadLocal.withInitial(()->"unknown");
+    private long touchSession = -1, touchDeadline;
+
+    // Arm one read-only Home refresh on this Bluetooth connection only.
+    synchronized void requestTouchCheck() {
+        touchSession = LinkDiagnostics.connectionCount();
+        touchDeadline = SystemClock.elapsedRealtime() + 30000;
+    }
+
+    private synchronized boolean takeTouchCheck(String source) {
+        if (!"bluetooth".equals(source) || touchSession < 0) return false;
+        long expected = touchSession;
+        touchSession = -1;
+        return expected == LinkDiagnostics.connectionCount() && SystemClock.elapsedRealtime() < touchDeadline;
+    }
 
     public StarlinkRouter(Context context) {
         this.context = context.getApplicationContext();
@@ -110,8 +124,8 @@ public final class StarlinkRouter {
             Map<String,String> f=event(run,screen,screen==2?"touch":screen==3?"data":"summary");
             form.append("<form method=\"post\" action=\"/subarubridge-diag/basic\">");
             for(Map.Entry<String,String> entry:f.entrySet())form.append(HtmlView.hidden(entry.getKey(),entry.getValue()));
-            form.append("<button id=\"basic-submit\" class=\"primary-button\" type=\"submit\">")
-                    .append(screen==2?"Send test touch":screen==3?"Read phone data":"Save result").append("</button></form>");
+            form.append("<input id=\"basic-submit\" class=\"primary-button\" type=\"submit\" value=\"")
+                    .append(screen==2?"Send test touch":screen==3?"Read phone data":"Save result").append("\"></form>");
         }
         return html(new CarUi(context).basic(run,screen,state,screen==3?nativeStatus(run):null,form.toString()),request.close);
     }
@@ -146,7 +160,18 @@ public final class StarlinkRouter {
                 if(origin!=null && !origin.equals("http://192.168.1.1") && !origin.equals("http://127.0.0.1:"+StarlinkRuntime.get(context).previewPort()))throw new LocalHttp.Error(403,"Local origin required");
                 response=html(apps.actionPage(apps.perform(body(request,1024))),request.close);
             }else if(route.startsWith("apps/")) {method(request,"GET");response=html(apps.page(route.substring(5)),request.close);}
-            else if(path.equals(PREFIX+"dashboard")) {method(request,"GET");response=html(new CarUi(context).home(run(query,false)),request.close);}
+            else if(path.equals(PREFIX+"dashboard")) {
+                method(request,"GET");
+                String run=run(query,false);
+                if (takeTouchCheck(source)) {
+                    loggedPath="touch-check";
+                    response=new LocalHttp.Response(200,"text/html; charset=utf-8",asset("touch.html",8192),request.close);
+                } else response=html(new CarUi(context).home(run),request.close);
+            } else if (path.equals(PREFIX+"touch-button") || path.equals(PREFIX+"touch-link")) {
+                method(request,"GET");
+                loggedPath=route;
+                response=basic(request,Collections.singletonMap("screen","2"));
+            }
             else if(path.equals(PREFIX+"settings")) {
                 method(request,"GET","POST");String run=run(query,false),notice="Choose a shared look for your phone and car.";CarUi ui=new CarUi(context);
                 if(request.method.equals("POST")) {

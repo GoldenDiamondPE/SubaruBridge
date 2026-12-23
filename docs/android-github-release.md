@@ -1,4 +1,4 @@
-# SubaruBridge 0.66.2 for Android
+# SubaruBridge 0.66.3 for Android
 
 **Release candidate. Current in-car verification is pending.**
 
@@ -13,7 +13,7 @@ dashboard preview work without an account, a car, or Bluetooth permissions.
   Earlier software displayed the dashboard on that unit. This build still
   needs the physical display, touch, refresh, and reconnect checks. Other
   head units are unverified.
-- Download `SubaruBridge-0.66.2-android.apk` and `SHA256SUMS.txt` from the
+- Download `SubaruBridge-0.66.3-android.apk` and `SHA256SUMS.txt` from the
   same GitHub release. Verify the file digest before opening the APK.
 - When Android prompts you, permit installation from the specific browser
   or file manager that opened the APK. You can revoke that permission after
@@ -65,10 +65,24 @@ to the current step. Save one recording for startup, touch and colors, then
 one for each reconnect test. The last two pages cover iPhone USB and Bluetooth
 accessory discovery. The guide never starts a recording automatically.
 
+## If the dashboard ignores taps
+
+1. Start recording and keep the Subaru on the Home dashboard. Tap **Touch test**.
+   If the counter opens, tap **Send test touch** three times and check for 1, 2, 3.
+2. If Home ignores input, go to step 2 of **Directions for testing** on the Pixel
+   and press **Show touch check on Subaru**. Only the next Bluetooth Home refresh
+   on that connection can open it. The request expires after 30 seconds.
+3. Tap the box. Note whether it checks or turns green. The box works locally,
+   so the phone cannot tell us what you saw. Try **Open touch counter** and,
+   if that fails, the plain link. Report which one opens the counter. An idle
+   test page requests Home after 60 seconds.
+4. Save the recording and your observation. Compare the clock, labels and
+   icons in the same light as before.
+
 ## Candidate acceptance
 
 On the parked FB856UM, compare Midnight and Daylight under the same lighting
-and brightness. Check that the five icons, tile captions, selected sidebar
+and brightness. Check that the five icons, tile labels, selected sidebar
 item and clock remain distinct, particularly on the reflective right side.
 Confirm the page appears, its clock
 advances within 15 seconds, three separate Touch Check taps count once each,

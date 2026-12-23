@@ -1,7 +1,9 @@
 # SubaruBridge
 
-Android 0.66.2 adds an offline guide under **Tools → Directions for testing**.
-Use it for display, touch, color and reconnect checks, then for iPhone accessory discovery.
+Android 0.66.3 uses larger icons and native buttons on the Subaru dashboard.
+The 2017 Legacy displayed a live clock on 0.66.2, but taps did not open the
+cards. For the next parked test, open **Tools → Directions for testing** on
+the Pixel. Step 2 can send a separate touch check on the next Home refresh.
 The [parked-car checks](docs/android-github-release.md) are still pending.
 
 iOS 0.66 adds a direct accessory stream adapter and fixes rejection of the
@@ -89,7 +91,7 @@ review, verified severe-service notes, offline specifications and fuel/mileage
 summaries. See [ownership release details](docs/ownership-058.md).
 Android 0.59 adds background connection recovery, saved Pause, independent
 loopback-port recovery and clearer phone screens. See [the update and parked-car
-test](docs/android-059.md). For Android 0.66.2 and iOS 0.66.0 candidates, use [GitHub build downloads
+test](docs/android-059.md). For Android 0.66.3 and iOS 0.66.0 candidates, use [GitHub build downloads
 and install directions](docs/artifacts.md). Older [GitHub Releases](https://github.com/GoldenDiamondPE/SubaruBridge/releases)
 are separate; check the version before installing.
 The [iPhone/Pixel guide](docs/iphone-pixel-subaru.md) separates experimental music

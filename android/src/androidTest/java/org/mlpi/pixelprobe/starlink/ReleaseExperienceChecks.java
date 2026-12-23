@@ -80,6 +80,8 @@ final class ReleaseExperienceChecks {
                 for (int step = 1; step <= 6; step++) {
                     TextView progress = screen.findViewById(R.id.testing_step);
                     check(progress.getText().toString().endsWith(step + " of 6"), "Guide order");
+                    check((screen.findViewById(R.id.testing_car_touch) != null) == (step == 2),
+                            "Car touch check must be on the second guide page");
                     check((screen.findViewById(R.id.testing_recorder) != null) == (step <= 4),
                             "Recorder shortcut should only appear on Pixel steps");
                     screen.findViewById(R.id.testing_next).performClick();

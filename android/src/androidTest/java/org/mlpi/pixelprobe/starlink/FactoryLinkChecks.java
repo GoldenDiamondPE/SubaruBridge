@@ -78,6 +78,24 @@ final class FactoryLinkChecks {
         try(Browser browser=new Browser(context)){
             String home=browser.request("POST",StarlinkRouter.ENTRY,"pvr=synthetic",true);
             check(home.contains("id=\"phone-clock\"")&&home.contains("content=\"10;url=/subarubridge-diag/dashboard\""),"Bootstrap omitted live read-only refresh");
+            check(home.contains("id=\"start-basic\" class=\"touch-submit\"") && home.contains("<button id=\"tile-music\""),
+                    "Home lost the native touch targets");
+            LocalHttp.Request refresh = LocalHttp.parse(("GET /subarubridge-diag/dashboard HTTP/1.1\r\n"
+                    + "Host: 192.168.1.1\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            browser.router.requestTouchCheck();
+            check(new String(browser.router.handle(refresh).wire, StandardCharsets.UTF_8).contains("phone-clock"),
+                    "Phone preview consumed car touch check");
+            String checkPage = new String(browser.router.handle(refresh, "bluetooth").wire, StandardCharsets.UTF_8);
+            check(checkPage.contains("type=\"checkbox\"") && checkPage.contains("touch-button")
+                    && checkPage.contains("touch-link") && checkPage.contains("60;url=/subarubridge-diag/dashboard"),
+                    "Bluetooth touch check missing or no timed return");
+            check(new String(browser.router.handle(refresh, "bluetooth").wire, StandardCharsets.UTF_8).contains("phone-clock"),
+                    "Touch check repeated after one refresh");
+            for (String target : new String[]{"touch-button","touch-link"}) {
+                String page = browser.get("/subarubridge-diag/"+target,false);
+                check(page.contains("Touches received: 0"), "Check entry counted as a tap");
+                check(browser.submit(page).contains("Touches received: 1"), "Touch check failed from "+target);
+            }
             String run="factory-input-064",basic="/subarubridge-diag/basic?run="+run+"&screen=";
             browser.get(basic+"1",false);String touch=browser.get(basic+"2",true);
             for(int n=1;n<=3;n++){

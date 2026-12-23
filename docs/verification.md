@@ -5,6 +5,31 @@ title: Verified results
 
 # Verified results
 
+## Android 0.66.3 touch candidate
+
+The Pixel 6 installed the signed APK in place. A desktop browser connected to
+the Pixel preview opened the new Touch test button, recorded three simulated
+taps and observed the clock advance ten seconds. The 24 layout checks passed.
+In the standalone test page, a native checkbox click with scripts disabled
+showed the local confirmation. The Android emulator verified that the phone
+preview cannot consume a pending car check, that the car check appears once,
+and that the button and plain link open separate counters at zero.
+
+These results cover the software. The next parked test must check how the
+factory browser handles the controls and whether the larger labels are clearer.
+
+## Parked Legacy test on Android 0.66.2
+
+The driver reported that the clock advanced and factory menus worked, but
+the STARLINK dashboard ignored taps. The saved recording contained nine
+successful dashboard refresh requests over Bluetooth. The rolling log included
+one more after the recording. None opened an app, settings or the connection
+check. Navigation seen on the phone preview was separate.
+
+That confirms refresh on this car. The report does not show whether the car
+browser received the taps. Test the new 0.66.3 controls on the parked car
+before treating touch or physical display clarity as resolved.
+
 ## Android 0.66.1 dashboard visibility
 
 The Pixel 6 updated in place to version code 67. A desktop WebKit test

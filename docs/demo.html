@@ -126,6 +126,13 @@ frame.addEventListener('load',()=>{
       else status.textContent='Preview only. No '+({call:'call',message:'message',directions:'directions request',result:'test report',read:'phone data request'}[kind]||'media command')+' was sent or saved.';
       return;
     }
+    const tile=event.target.closest('.app-tile, #start-basic');
+    if (tile) {
+      event.preventDefault();
+      state.screen=tile.id==='start-basic'?'touch':tile.id.slice(5);
+      render();
+      return;
+    }
     const link=event.target.closest('a'); if (!link) return; event.preventDefault();
     const value=link.getAttribute('href')||'';
     if (value.startsWith('#theme-') && data.config.themes[value.slice(7)]) state.theme=value.slice(7);

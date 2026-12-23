@@ -332,6 +332,15 @@ public final class StarlinkActivity extends Activity {
         buildUi();
     }
 
+    private void requestCarTouchCheck() {
+        if (!StarlinkService.running() || !StarlinkService.state().startsWith("Active:")) {
+            Toast.makeText(this, "Open STARLINK on the parked Subaru and wait for the dashboard.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        StarlinkRuntime.get(this).router.requestTouchCheck();
+        Toast.makeText(this, "Watch the Subaru. The test opens on the next Home refresh.", Toast.LENGTH_LONG).show();
+    }
+
     private void testingDirections(LinearLayout page) {
         TestingGuide.Step step = TestingGuide.STEPS.get(testingStep);
         int count = TestingGuide.STEPS.size();
@@ -353,6 +362,10 @@ public final class StarlinkActivity extends Activity {
             add(recorder, recorderState);
             add(recorder, button("Record & diagnose", R.id.testing_recorder, false,
                     () -> startActivity(new Intent(this, DeveloperActivity.class))));
+            gap(page, 12);
+        }
+        if (testingStep == 1) {
+            add(page, button("Show touch check on Subaru", R.id.testing_car_touch, true, this::requestCarTouchCheck));
             gap(page, 12);
         }
         LinearLayout steps = card(page);

@@ -23,7 +23,7 @@ function finish(ok,value){fs.write(output+'.json',JSON.stringify({passed:ok,resu
 function inspect(){return page.evaluate(function(){
  function box(e){var r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};}
  var main=document.querySelector('.workspace'),dock=document.querySelector('.dock');
- var links=Array.prototype.filter.call(document.querySelectorAll('a'),function(e){return e.offsetWidth&&e.offsetHeight;}).map(function(e){var r=e.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,hit=document.elementFromPoint(x,y);while(hit&&hit.nodeType===1&&hit.tagName.toLowerCase()!=='a')hit=hit.parentNode;return {id:e.id,box:box(e),hit:hit===e};});
+ var links=Array.prototype.filter.call(document.querySelectorAll('a, .app-tile, #start-basic'),function(e){return e.offsetWidth&&e.offsetHeight;}).map(function(e){var r=e.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,hit=document.elementFromPoint(x,y);while(hit&&hit!==e)hit=hit.parentNode;return {id:e.id,box:box(e),hit:hit===e,overflow:e.scrollWidth>e.clientWidth+1};});
  return {viewport:[window.innerWidth,window.innerHeight],scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],mainDisplay:window.getComputedStyle(main).display,main:box(main),dock:box(dock),links:links,scripts:document.getElementsByTagName('script').length};
 });}
 function tap(id){
@@ -42,7 +42,7 @@ page.onLoadFinished=function(status){window.setTimeout(function(){
    var v=inspect();page.render(output+'.png');
    var okay=v.scripts===0&&v.mainDisplay==='block'&&v.main.left>=v.dock.right+8&&v.scroll[0]<=v.viewport[0];
    if(url.indexOf('-grid.html')>=0&&v.viewport[0]>600)okay=okay&&v.scroll[1]<=v.viewport[1];
-   for(var n=0;n<v.links.length;n++){var l=v.links[n],r=l.box;if(l.id.indexOf('tile-')===0){okay=okay&&r.left>=v.main.left&&r.right<=v.viewport[0];if(r.top>=0&&r.bottom<=v.viewport[1])okay=okay&&l.hit;}}
+   for(var n=0;n<v.links.length;n++){var l=v.links[n],r=l.box;if(l.id.indexOf('tile-')===0||l.id==='start-basic'){okay=okay&&!l.overflow&&r.left>=v.main.left&&r.right<=v.viewport[0];if(r.top>=0&&r.bottom<=v.viewport[1])okay=okay&&l.hit;}}
    finish(okay,v);return;
   }
   if(mode==='refresh'){
@@ -53,6 +53,13 @@ page.onLoadFinished=function(status){window.setTimeout(function(){
    if(clock===firstClock)throw Error('Automatic refresh did not advance the phone clock');
    if(methods.join(',')!=='POST,GET')throw Error('Bootstrap refresh replayed a POST or used an unexpected request: '+methods);
    finish(true,{firstClock:firstClock,refreshedClock:clock,methods:methods,automaticLoads:2,applicationJavaScript:false});return;
+  }
+  if(mode==='direct'){
+   if(stage===0){stage++;tap('start-basic');return;}
+   var touches=page.evaluate(function(){var e=document.getElementById('touch-count');return e?Number(e.textContent):-1;});
+   if(touches!==stage-1)throw Error('Direct touch count mismatch');
+   if(stage===4){finish(true,{touches:touches,applicationJavaScript:false});return;}
+   stage++;tap('basic-submit');return;
   }
   if(mode==='apps'){
    var ids=['music','navigation','calls','messages','notifications'];
@@ -161,6 +168,7 @@ def live(args, browser):
     worker = threading.Thread(target=server.serve_forever, daemon=True)
     worker.start()
     try:
+        browser('direct','http://127.0.0.1:'+str(server.server_port)+'/subarubridge-diag/dashboard','direct-touch')
         browser('apps','http://127.0.0.1:'+str(server.server_port)+'/subarubridge-diag/dashboard','app-taps')
         value = browser('live', 'http://127.0.0.1:'+str(server.server_port)+'/subarubridge-diag/dashboard', 'native-taps')
         connection = http.client.HTTPConnection('127.0.0.1', port, timeout=10)

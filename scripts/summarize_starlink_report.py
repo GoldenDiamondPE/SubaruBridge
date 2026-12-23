@@ -28,6 +28,7 @@ OBSERVATIONS = {
     "error_seen", "disconnected", "reconnected", "note",
 }
 ROUTES = {
+    "touch-check", "touch-button", "touch-link",
     "launcher-lookup", "clock", "launcher", "dashboard-app", "other", "invalid",
     *("/subarubridge-diag/" + route for route in (
         "basic", "dashboard", "settings", "developer", "status", "event", "pattern.png",

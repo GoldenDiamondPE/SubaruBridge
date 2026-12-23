@@ -70,6 +70,7 @@
     <item name="testing_directions" type="id" />
     <item name="testing_step" type="id" />
     <item name="testing_recorder" type="id" />
+    <item name="testing_car_touch" type="id" />
     <item name="testing_previous" type="id" />
     <item name="testing_next" type="id" />
     <item name="phone_connection_status" type="id" />

@@ -1,5 +1,15 @@
 # Changes
 
+## 0.66.3 Android — Subaru touch and readability test
+
+- Use native form buttons for the app tiles and a direct Touch test button.
+  Keep the Check link and automatic Home refresh.
+- Enlarge the clock, icons and labels. Remove small duplicate captions from
+  the wide grid. The list and narrow layouts retain them.
+- Let the parked user request a separate screen from the Pixel to test a
+  local checkbox, a submit button and a plain link. Log the two navigation
+  routes separately. Only the counter form records a confirmed test touch.
+
 ## 0.66.2 Android — directions for testing
 
 - Open the offline parked test guide from the top of Tools. The Pixel steps
